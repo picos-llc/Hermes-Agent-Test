@@ -209,7 +209,6 @@ export default function App() {
         courseCacheRef.current[summary.id] = detail;
         setCourseDetail(detail);
 
-        // Initialize playingTrack only once on first load
         setPlayingTrack((prevTrack) => {
           if (prevTrack) return prevTrack;
           const all = detail.chapters.flatMap((chapter) =>
@@ -269,7 +268,6 @@ export default function App() {
     return null;
   }, [manifest, playingTrack]);
 
-  // Apply playbackRate reliably
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.speed, String(playbackRate));
     if (audioRef.current) {
@@ -361,7 +359,6 @@ export default function App() {
     setCompletedIds((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
 
-  // Sync audio src when playingTrack changes
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !playingTrack) return;
@@ -379,7 +376,6 @@ export default function App() {
     }
   }, [playingTrack, baseUrl, playbackRate]);
 
-  // Media Session API for lock-screen & headphone controls
   useEffect(() => {
     if (!('mediaSession' in navigator) || !playingTrack) return;
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -429,58 +425,85 @@ export default function App() {
     viewingFlatParts.length > 0 ? Math.round((completedCount / viewingFlatParts.length) * 100) : 0;
 
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="header-inner">
-          <div className="brand-row">
+    <div className="min-h-screen pb-44 bg-slate-100 text-slate-900">
+      <header className="bg-gradient-to-br from-blue-900 to-blue-600 text-white px-4 pt-5 pb-5">
+        <div className="max-w-2xl mx-auto">
+          <div className="flex items-center gap-2 text-xs font-semibold opacity-90 mb-1.5">
             <Headphones size={16} />
             <span>聴いてるだけで受かる！音声学習</span>
           </div>
-          <h1 className="app-title">
+          <h1 className="text-xl font-extrabold tracking-tight mb-3.5">
             {activeCategory
               ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}`
               : '読み込み中...'}
           </h1>
           {manifest && (
             <>
-              <div className="course-tabs" role="tablist" aria-label="資格カテゴリ選択">
-                {manifest.categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={cat.id === activeCategory?.id}
-                    className={`course-tab ${cat.id === activeCategory?.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedCategoryId(cat.id);
-                      const first =
-                        cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
-                      if (first) setSelectedCourseId(first.id);
-                    }}
-                  >
-                    <span>{cat.title}</span>
-                    {cat.badge && <span className="course-badge">{cat.badge}</span>}
-                  </button>
-                ))}
+              <div
+                className="flex gap-2 overflow-x-auto pb-1 no-scrollbar"
+                role="tablist"
+                aria-label="資格カテゴリ選択"
+              >
+                {manifest.categories.map((cat) => {
+                  const isActive = cat.id === activeCategory?.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`course-tab shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
+                        isActive
+                          ? 'active bg-white text-blue-900 border-white'
+                          : 'bg-white/15 text-white border-white/35 hover:bg-white/25'
+                      }`}
+                      onClick={() => {
+                        setSelectedCategoryId(cat.id);
+                        const first =
+                          cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
+                        if (first) setSelectedCourseId(first.id);
+                      }}
+                    >
+                      <span>{cat.title}</span>
+                      {cat.badge && (
+                        <span className="bg-yellow-400 text-slate-900 text-[11px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                          {cat.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               {activeCategory && (
-                <div className="unit-tabs" role="tablist" aria-label="単位・科目選択">
-                  {activeCategory.courses.map((course) => (
-                    <button
-                      key={course.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={course.id === selectedCourseId}
-                      className={`unit-tab ${course.id === selectedCourseId ? 'active' : ''} ${course.status === 'coming_soon' ? 'soon' : ''}`}
-                      onClick={() => setSelectedCourseId(course.id)}
-                    >
-                      <span>{course.shortTitle}</span>
-                      {course.status === 'coming_soon' && (
-                        <span className="unit-soon-tag">準備中</span>
-                      )}
-                    </button>
-                  ))}
+                <div
+                  className="flex gap-1.5 overflow-x-auto mt-2.5 pt-2.5 border-t border-white/20 no-scrollbar"
+                  role="tablist"
+                  aria-label="単位・科目選択"
+                >
+                  {activeCategory.courses.map((course) => {
+                    const isActive = course.id === selectedCourseId;
+                    const isSoon = course.status === 'coming_soon';
+                    return (
+                      <button
+                        key={course.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        className={`unit-tab shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
+                          isActive
+                            ? 'active bg-white/95 text-blue-900 border-white'
+                            : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
+                        } ${isSoon ? 'opacity-70' : ''}`}
+                        onClick={() => setSelectedCourseId(course.id)}
+                      >
+                        <span>{course.shortTitle}</span>
+                        {isSoon && (
+                          <span className="text-[10px] bg-white/20 px-1 rounded">準備中</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -488,17 +511,21 @@ export default function App() {
         </div>
       </header>
 
-      <main className="main-content">
-        {loading && <div className="status-msg">コンテンツを読み込んでいます...</div>}
-        {error && <div className="status-msg">{error}</div>}
+      <main className="max-w-2xl mx-auto p-4 flex flex-col gap-3.5">
+        {loading && (
+          <div className="status-msg text-center py-10 text-sm text-slate-500">
+            コンテンツを読み込んでいます...
+          </div>
+        )}
+        {error && (
+          <div className="status-msg text-center py-10 text-sm text-red-600">{error}</div>
+        )}
 
         {!loading && !error && activeSummary?.status === 'coming_soon' && (
-          <section className="overview-card">
-            <h2 className="overview-title">{activeSummary.title}</h2>
-            <p className="overview-desc" style={{ marginTop: 8 }}>
-              {activeSummary.description}
-            </p>
-            <div className="status-msg" style={{ padding: '20px 0 8px' }}>
+          <section className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+            <h2 className="text-base font-bold">{activeSummary.title}</h2>
+            <p className="text-xs text-slate-500 mt-2">{activeSummary.description}</p>
+            <div className="text-center py-5 text-sm text-slate-500">
               この単位の音声コンテンツはただいま制作中です（順次公開予定）。
             </div>
           </section>
@@ -506,33 +533,38 @@ export default function App() {
 
         {!loading && !error && courseDetail && (
           <>
-            <section className="overview-card">
-              <div className="overview-top">
-                <div>
-                  <h2 className="overview-title">{courseDetail.title}</h2>
-                  {courseDetail.examInfo && (
-                    <div className="overview-exam">{courseDetail.examInfo}</div>
-                  )}
-                </div>
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+              <div className="mb-2">
+                <h2 className="text-base font-bold leading-snug">{courseDetail.title}</h2>
+                {courseDetail.examInfo && (
+                  <div className="text-xs text-blue-600 font-semibold mt-0.5">
+                    {courseDetail.examInfo}
+                  </div>
+                )}
               </div>
-              <p className="overview-desc">{activeSummary?.description}</p>
-              <div className="progress-row">
+              <p className="text-xs text-slate-500 mb-3 leading-relaxed">
+                {activeSummary?.description}
+              </p>
+              <div className="progress-row flex justify-between items-center text-xs font-semibold text-slate-500 mb-1.5">
                 <span>
                   学習進捗: {completedCount} / {viewingFlatParts.length} パート完了
                 </span>
                 <span>{progressPct}%</span>
               </div>
-              <div className="progress-track">
-                <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+              <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
               </div>
             </section>
 
             {playingTrack &&
               playingTrack.part.keyPoints &&
               playingTrack.part.keyPoints.length > 0 && (
-                <section className="keypoints-card">
+                <section className="bg-white border border-blue-200 rounded-2xl px-4 py-3.5 shadow-xs">
                   <div
-                    className="keypoints-header"
+                    className="flex justify-between items-center gap-2 cursor-pointer select-none"
                     role="button"
                     tabIndex={0}
                     onClick={() => setShowKeyPoints((v) => !v)}
@@ -540,16 +572,20 @@ export default function App() {
                       if (e.key === 'Enter' || e.key === ' ') setShowKeyPoints((v) => !v);
                     }}
                   >
-                    <div className="keypoints-title">
-                      <ListChecks size={16} />
+                    <div className="keypoints-title flex items-center gap-1.5 text-xs font-bold text-blue-700">
+                      <ListChecks size={16} className="shrink-0" />
                       <span>
                         再生中の要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
                       </span>
                     </div>
-                    {showKeyPoints ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    {showKeyPoints ? (
+                      <ChevronUp size={18} className="text-slate-500 shrink-0" />
+                    ) : (
+                      <ChevronDown size={18} className="text-slate-500 shrink-0" />
+                    )}
                   </div>
                   {showKeyPoints && (
-                    <ul className="keypoints-list">
+                    <ul className="keypoints-list mt-2.5 pl-4 list-disc text-xs text-slate-700 space-y-1.5 leading-relaxed">
                       {playingTrack.part.keyPoints.map((kp, idx) => (
                         <li key={idx}>{kp}</li>
                       ))}
@@ -571,11 +607,13 @@ export default function App() {
               return (
                 <section
                   key={chKey}
-                  className={`chapter-card ${chapter.comingSoon ? 'coming-soon' : ''}`}
+                  className={`bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs ${
+                    chapter.comingSoon ? 'opacity-70' : ''
+                  }`}
                 >
                   <button
                     type="button"
-                    className="chapter-header"
+                    className="chapter-header w-full px-4 py-3.5 text-left flex justify-between items-center gap-3 cursor-pointer hover:bg-slate-50/70 transition-colors"
                     onClick={() => {
                       if (chapter.comingSoon) return;
                       setExpandedChapters((prev) => ({
@@ -584,26 +622,40 @@ export default function App() {
                       }));
                     }}
                   >
-                    <div className="chapter-meta">
-                      <div className="chapter-title-row">
-                        <span className="chapter-title">{chapter.title}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[15px] font-bold text-slate-900">
+                          {chapter.title}
+                        </span>
                         {chapter.comingSoon ? (
-                          <span className="chapter-pill">順次追加予定</span>
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200">
+                            順次追加予定
+                          </span>
                         ) : (
-                          <span className={`chapter-pill ${isChapterDone ? 'done' : ''}`}>
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                              isChapterDone
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-50 text-slate-500 border-slate-200'
+                            }`}
+                          >
                             {doneInChapter}/{chapter.parts.length} ・ 約
                             {Math.max(1, Math.round(totalSec / 60))}分
                           </span>
                         )}
                       </div>
-                      <p className="chapter-desc">{chapter.description}</p>
+                      <p className="text-xs text-slate-500 mt-1">{chapter.description}</p>
                     </div>
                     {!chapter.comingSoon &&
-                      (isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />)}
+                      (isExpanded ? (
+                        <ChevronUp size={18} className="text-slate-400 shrink-0" />
+                      ) : (
+                        <ChevronDown size={18} className="text-slate-400 shrink-0" />
+                      ))}
                   </button>
 
                   {!chapter.comingSoon && isExpanded && (
-                    <div className="part-list">
+                    <div className="border-t border-slate-200 divide-y divide-slate-200">
                       {chapter.parts.map((part) => {
                         const isActiveTrack =
                           playingTrack?.course.id === courseDetail.id &&
@@ -615,11 +667,13 @@ export default function App() {
                         return (
                           <div
                             key={part.id}
-                            className={`part-row ${isActiveTrack ? 'active' : ''}`}
+                            className={`part-row flex items-center gap-2.5 px-4 py-3 transition-colors ${
+                              isActiveTrack ? 'active bg-blue-50' : 'hover:bg-slate-50/60'
+                            }`}
                           >
                             <button
                               type="button"
-                              className="part-play-btn"
+                              className="part-play-btn flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer"
                               onClick={() => {
                                 if (isActiveTrack) {
                                   togglePlayPause();
@@ -628,40 +682,49 @@ export default function App() {
                                 }
                               }}
                             >
-                              <div className="part-icon">
+                              <div
+                                className={`w-9 h-9 rounded-full grid place-items-center shrink-0 border ${
+                                  isActiveTrack
+                                    ? 'bg-blue-600 border-blue-600 text-white'
+                                    : 'bg-slate-50 border-slate-200 text-blue-600'
+                                }`}
+                              >
                                 {isActiveTrack && isPlaying ? (
                                   <Pause size={16} />
                                 ) : (
-                                  <Play size={16} style={{ marginLeft: 2 }} />
+                                  <Play size={16} className="ml-0.5" />
                                 )}
                               </div>
-                              <div className="part-info">
-                                <div className="part-title">
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
                                   <span>{part.title}</span>
                                   {part.type === 'quiz' && (
-                                    <span className="type-badge">音声クイズ</span>
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200">
+                                      音声クイズ
+                                    </span>
                                   )}
                                 </div>
-                                <div className="part-duration">
+                                <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
                                   {part.type === 'lesson' ? (
                                     <>
-                                      <BookOpen
-                                        size={11}
-                                        style={{ verticalAlign: '-1px', marginRight: 4 }}
-                                      />
-                                      解説
+                                      <BookOpen size={11} />
+                                      <span>解説</span>
                                     </>
                                   ) : (
-                                    '確認問題'
-                                  )}{' '}
-                                  ・ {formatTime(part.durationSec)}
+                                    <span>確認問題</span>
+                                  )}
+                                  <span>・ {formatTime(part.durationSec)}</span>
                                 </div>
                               </div>
                             </button>
 
                             <button
                               type="button"
-                              className={`part-check-btn ${isChecked ? 'checked' : ''}`}
+                              className={`part-check-btn p-1.5 rounded-full grid place-items-center shrink-0 cursor-pointer transition-colors ${
+                                isChecked
+                                  ? 'checked text-emerald-500'
+                                  : 'text-slate-300 hover:text-slate-400'
+                              }`}
                               aria-label={isChecked ? '完了を解除' : '完了としてマーク'}
                               onClick={() => toggleCompleted(courseDetail.id, part.id)}
                             >
@@ -678,39 +741,41 @@ export default function App() {
 
             {(nextActiveCourse ||
               (firstActiveCourse && firstActiveCourse.id !== selectedCourseId)) && (
-              <section className="next-unit-card">
+              <section className="mt-1">
                 {nextActiveCourse ? (
                   <button
                     type="button"
-                    className="next-unit-btn"
+                    className="next-unit-btn w-full border border-blue-200 bg-gradient-to-br from-blue-50 to-white text-blue-700 rounded-2xl px-4 py-4 flex items-center justify-between gap-3 cursor-pointer text-left shadow-xs active:scale-[0.99] transition-transform"
                     onClick={() => {
                       setSelectedCourseId(nextActiveCourse.id);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                   >
-                    <div className="next-unit-text">
-                      <span className="next-unit-label">次の単元へ進む</span>
-                      <span className="next-unit-title">{nextActiveCourse.shortTitle}</span>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[11px] font-bold text-slate-500">次の単元へ進む</span>
+                      <span className="text-[15px] font-extrabold">{nextActiveCourse.shortTitle}</span>
                     </div>
-                    <ArrowRight size={20} />
+                    <ArrowRight size={20} className="shrink-0" />
                   </button>
                 ) : (
                   firstActiveCourse && (
                     <button
                       type="button"
-                      className="next-unit-btn secondary"
+                      className="next-unit-btn w-full border border-slate-200 bg-white text-slate-800 rounded-2xl px-4 py-4 flex items-center justify-between gap-3 cursor-pointer text-left shadow-xs active:scale-[0.99] transition-transform"
                       onClick={() => {
                         setSelectedCourseId(firstActiveCourse.id);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                     >
-                      <div className="next-unit-text">
-                        <span className="next-unit-label">この資格の全単元を最後まで表示しました</span>
-                        <span className="next-unit-title">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[11px] font-bold text-slate-500">
+                          この資格の全単元を最後まで表示しました
+                        </span>
+                        <span className="text-[15px] font-extrabold">
                           最初の単元（{firstActiveCourse.shortTitle}）へ戻る
                         </span>
                       </div>
-                      <ArrowRight size={20} />
+                      <ArrowRight size={20} className="shrink-0" />
                     </button>
                   )
                 )}
@@ -749,29 +814,37 @@ export default function App() {
       />
 
       {playingTrack && (
-        <footer className="player-dock">
-          <div className="player-inner">
-            <div className="player-top">
-              <div className="player-now">
-                <div className="player-chapter-label">
+        <footer className="fixed inset-x-0 bottom-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.12)] px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] z-50">
+          <div className="max-w-2xl mx-auto">
+            <div className="flex justify-between items-center gap-2.5 mb-1.5">
+              <div className="min-w-0 flex-1">
+                <div className="player-chapter-label text-[11px] text-slate-500 truncate">
                   {playingTrack.course.shortTitle} ・ {playingTrack.chapter.title}
                 </div>
-                <div className="player-part-label">{playingTrack.part.title}</div>
+                <div className="text-[13px] font-bold text-slate-900 truncate">
+                  {playingTrack.part.title}
+                </div>
               </div>
               <button
                 type="button"
-                className={`autonext-btn ${autoNext ? 'on' : ''}`}
+                className={`autonext-btn text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
+                  autoNext
+                    ? 'bg-blue-50 text-blue-700 border-blue-300'
+                    : 'bg-slate-50 text-slate-500 border-slate-200'
+                }`}
                 onClick={() => setAutoNext((v) => !v)}
               >
                 連続再生: {autoNext ? 'ON' : 'OFF'}
               </button>
             </div>
 
-            <div className="seek-row">
-              <span className="time-text">{formatTime(currentTime)}</span>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-[11px] tabular-nums text-slate-500 min-w-[36px]">
+                {formatTime(currentTime)}
+              </span>
               <input
                 type="range"
-                className="seek-slider"
+                className="flex-1 h-1.5 accent-blue-600 cursor-pointer"
                 min={0}
                 max={duration || playingTrack.part.durationSec || 100}
                 value={Math.min(currentTime, duration || playingTrack.part.durationSec || 100)}
@@ -784,21 +857,28 @@ export default function App() {
                 }}
                 aria-label="再生位置"
               />
-              <span className="time-text right">
+              <span className="text-[11px] tabular-nums text-slate-500 min-w-[36px] text-right">
                 {formatTime(duration || playingTrack.part.durationSec)}
               </span>
             </div>
 
-            <div className="controls-row">
-              <div className="speed-wrap">
+            <div className="flex items-center justify-between gap-2">
+              <div className="relative">
                 {showSpeedMenu && (
-                  <div className="speed-menu" role="menu">
+                  <div
+                    className="absolute bottom-[calc(100%+8px)] left-0 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 flex flex-col gap-0.5 z-60"
+                    role="menu"
+                  >
                     {SPEED_OPTIONS.map((spd) => (
                       <button
                         key={spd}
                         type="button"
                         role="menuitem"
-                        className={`speed-option ${spd === playbackRate ? 'active' : ''}`}
+                        className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold text-left whitespace-nowrap cursor-pointer ${
+                          spd === playbackRate
+                            ? 'bg-blue-50 text-blue-700'
+                            : 'text-slate-800 hover:bg-slate-50'
+                        }`}
                         onClick={() => {
                           setPlaybackRate(spd);
                           setShowSpeedMenu(false);
@@ -811,17 +891,17 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  className="speed-btn"
+                  className="speed-btn border border-slate-200 bg-slate-50 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer min-w-[58px]"
                   onClick={() => setShowSpeedMenu((v) => !v)}
                 >
                   {playbackRate}x
                 </button>
               </div>
 
-              <div className="transport-group">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  className="ctrl-btn"
+                  className="p-2 rounded-full text-slate-800 hover:bg-slate-100 cursor-pointer"
                   aria-label="15秒戻す"
                   onClick={() => seekBy(-15)}
                 >
@@ -830,20 +910,20 @@ export default function App() {
 
                 <button
                   type="button"
-                  className="play-main-btn"
+                  className="w-12 h-12 rounded-full bg-blue-600 text-white grid place-items-center cursor-pointer shadow-md shadow-blue-600/35 active:scale-95 transition-transform"
                   aria-label={isPlaying ? '一時停止' : '再生'}
                   onClick={togglePlayPause}
                 >
                   {isPlaying ? (
                     <Pause size={22} />
                   ) : (
-                    <Play size={22} style={{ marginLeft: 2 }} />
+                    <Play size={22} className="ml-0.5" />
                   )}
                 </button>
 
                 <button
                   type="button"
-                  className="ctrl-btn"
+                  className="p-2 rounded-full text-slate-800 hover:bg-slate-100 cursor-pointer"
                   aria-label="15秒進める"
                   onClick={() => seekBy(15)}
                 >
@@ -853,7 +933,7 @@ export default function App() {
 
               <button
                 type="button"
-                className="ctrl-btn"
+                className="p-2 rounded-full text-slate-800 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-default cursor-pointer"
                 aria-label="次のパートへ"
                 disabled={!hasNextInPlayingCourse && !nextCourseForPlaying}
                 onClick={() => void playNextTrack()}
