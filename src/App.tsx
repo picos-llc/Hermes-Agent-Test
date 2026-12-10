@@ -256,7 +256,7 @@ export default function App() {
 
               {showSettingsMenu && (
                 <div
-                  className="app-menu absolute right-0 mt-2 w-60 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
+                  className="app-menu animate-pop-in origin-top-right absolute right-0 mt-2 w-60 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
                   role="menu"
                   aria-label="メニュー"
                 >
@@ -357,7 +357,10 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto p-4 flex flex-col gap-3.5">
+      <main
+        key={`${selectedCategoryId}:${selectedCourseId}`}
+        className="max-w-2xl mx-auto p-4 flex flex-col gap-3.5 animate-page-enter"
+      >
         {loading && (
           <div className="status-msg text-center py-10 text-base text-slate-500">
             コンテンツを読み込んでいます...
@@ -460,7 +463,7 @@ export default function App() {
                   </button>
 
                   {!chapter.comingSoon && isExpanded && (
-                    <div className="border-t border-slate-200 divide-y divide-slate-200">
+                    <div className="border-t border-slate-200 divide-y divide-slate-200 animate-accordion-in">
                       {chapter.parts.map((part) => {
                         const isActiveTrack =
                           playingTrack?.course.id === courseDetail.id &&
@@ -599,7 +602,7 @@ export default function App() {
               playingTrack.part.keyPoints &&
               playingTrack.part.keyPoints.length > 0 && (
                 <div
-                  className={`keypoints-panel mb-2.5 bg-slate-50 border ${theme.keyPointsBorder} rounded-xl px-3.5 py-2.5`}
+                  className={`keypoints-panel animate-slide-up mb-2.5 bg-slate-50 border ${theme.keyPointsBorder} rounded-xl px-3.5 py-2.5`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div
@@ -689,7 +692,7 @@ export default function App() {
               <div className="relative">
                 {showSpeedMenu && (
                   <div
-                    className="absolute bottom-[calc(100%+8px)] left-0 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 flex flex-col gap-0.5 z-60"
+                    className="animate-pop-in origin-bottom-left absolute bottom-[calc(100%+8px)] left-0 bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 flex flex-col gap-0.5 z-60"
                     role="menu"
                   >
                     {SPEED_OPTIONS.map((spd) => (
