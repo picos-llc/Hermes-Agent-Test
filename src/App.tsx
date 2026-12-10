@@ -207,11 +207,11 @@ export default function App() {
         <div className="max-w-2xl mx-auto">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold opacity-90 mb-1.5">
-                <Headphones size={16} />
+              <div className="flex items-center gap-2 text-sm font-semibold opacity-90 mb-1.5">
+                <Headphones size={18} />
                 <span>聴いてるだけで受かる！音声学習</span>
               </div>
-              <h1 className="text-xl font-extrabold tracking-tight mb-3.5">
+              <h1 className="text-2xl font-extrabold tracking-tight mb-3.5">
                 {activeCategory
                   ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}`
                   : '読み込み中...'}
@@ -231,11 +231,11 @@ export default function App() {
 
               {showSettingsMenu && (
                 <div
-                  className="settings-menu absolute right-0 mt-2 w-48 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
+                  className="settings-menu absolute right-0 mt-2 w-52 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
                   role="menu"
                   aria-label="テーマ設定"
                 >
-                  <div className="px-2.5 py-1.5 text-[11px] font-bold text-slate-500">
+                  <div className="px-2.5 py-1.5 text-xs font-bold text-slate-500">
                     カラーテーマ
                   </div>
                   {THEME_OPTIONS.map((opt) => {
@@ -247,7 +247,7 @@ export default function App() {
                         type="button"
                         role="menuitemradio"
                         aria-checked={selected}
-                        className={`theme-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                        className={`theme-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
                           selected ? 'bg-slate-100 text-slate-900' : 'hover:bg-slate-50 text-slate-700'
                         }`}
                         onClick={() => {
@@ -283,7 +283,7 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      className={`course-tab shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
+                      className={`course-tab shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold border cursor-pointer transition-colors ${
                         isActive
                           ? `active bg-white ${theme.tabActiveText} border-white`
                           : 'bg-white/15 text-white border-white/35 hover:bg-white/25'
@@ -292,7 +292,7 @@ export default function App() {
                     >
                       <span>{cat.title}</span>
                       {cat.badge && (
-                        <span className="bg-yellow-400 text-slate-900 text-[11px] font-bold px-1.5 py-0.5 rounded-full leading-none">
+                        <span className="bg-yellow-400 text-slate-900 text-xs font-bold px-1.5 py-0.5 rounded-full leading-none">
                           {cat.badge}
                         </span>
                       )}
@@ -316,7 +316,7 @@ export default function App() {
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        className={`unit-tab inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
+                        className={`unit-tab inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-semibold border cursor-pointer transition-colors ${
                           isActive
                             ? `active bg-white/95 ${theme.tabActiveText} border-white`
                             : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
@@ -325,7 +325,7 @@ export default function App() {
                       >
                         <span>{course.shortTitle}</span>
                         {isSoon && (
-                          <span className="text-[10px] bg-white/20 px-1 rounded">準備中</span>
+                          <span className="text-xs bg-white/20 px-1 rounded">準備中</span>
                         )}
                       </button>
                     );
@@ -339,19 +339,19 @@ export default function App() {
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-3.5">
         {loading && (
-          <div className="status-msg text-center py-10 text-sm text-slate-500">
+          <div className="status-msg text-center py-10 text-base text-slate-500">
             コンテンツを読み込んでいます...
           </div>
         )}
         {error && (
-          <div className="status-msg text-center py-10 text-sm text-red-600">{error}</div>
+          <div className="status-msg text-center py-10 text-base text-red-600">{error}</div>
         )}
 
         {!loading && !error && activeSummary?.status === 'coming_soon' && (
           <section className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-            <h2 className="text-base font-bold">{activeSummary.title}</h2>
-            <p className="text-xs text-slate-500 mt-2">{activeSummary.description}</p>
-            <div className="text-center py-5 text-sm text-slate-500">
+            <h2 className="text-lg font-bold">{activeSummary.title}</h2>
+            <p className="text-sm text-slate-500 mt-2">{activeSummary.description}</p>
+            <div className="text-center py-5 text-base text-slate-500">
               この単位の音声コンテンツはただいま制作中です（順次公開予定）。
             </div>
           </section>
@@ -361,17 +361,17 @@ export default function App() {
           <>
             <section className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
               <div className="mb-2">
-                <h2 className="text-base font-bold leading-snug">{courseDetail.title}</h2>
+                <h2 className="text-lg font-bold leading-snug">{courseDetail.title}</h2>
                 {courseDetail.examInfo && (
-                  <div className={`text-xs ${theme.examText} font-semibold mt-0.5`}>
+                  <div className={`text-sm ${theme.examText} font-semibold mt-0.5`}>
                     {courseDetail.examInfo}
                   </div>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mb-3 leading-relaxed">
+              <p className="text-sm text-slate-500 mb-3 leading-relaxed">
                 {activeSummary?.description}
               </p>
-              <div className="progress-row flex justify-between items-center text-xs font-semibold text-slate-500 mb-1.5">
+              <div className="progress-row flex justify-between items-center text-sm font-semibold text-slate-500 mb-1.5">
                 <span>
                   学習進捗: {completedCount} / {viewingFlatParts.length} パート完了
                 </span>
@@ -398,8 +398,8 @@ export default function App() {
                       if (e.key === 'Enter' || e.key === ' ') toggleKeyPoints();
                     }}
                   >
-                    <div className={`keypoints-title flex items-center gap-1.5 text-xs font-bold ${theme.keyPointsTitle}`}>
-                      <ListChecks size={16} className="shrink-0" />
+                    <div className={`keypoints-title flex items-center gap-1.5 text-sm font-bold ${theme.keyPointsTitle}`}>
+                      <ListChecks size={18} className="shrink-0" />
                       <span>
                         再生中の要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
                       </span>
@@ -411,7 +411,7 @@ export default function App() {
                     )}
                   </div>
                   {showKeyPoints && (
-                    <ul className="keypoints-list mt-2.5 pl-4 list-disc text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                    <ul className="keypoints-list mt-2.5 pl-5 list-disc text-sm text-slate-700 space-y-1.5 leading-relaxed">
                       {playingTrack.part.keyPoints.map((kp, idx) => (
                         <li key={idx}>{kp}</li>
                       ))}
@@ -446,16 +446,16 @@ export default function App() {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[15px] font-bold text-slate-900">
+                        <span className="text-lg font-bold text-slate-900">
                           {chapter.title}
                         </span>
                         {chapter.comingSoon ? (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200">
                             順次追加予定
                           </span>
                         ) : (
                           <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
                               isChapterDone
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-slate-50 text-slate-500 border-slate-200'
@@ -466,7 +466,7 @@ export default function App() {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">{chapter.description}</p>
+                      <p className="text-sm text-slate-500 mt-1">{chapter.description}</p>
                     </div>
                     {!chapter.comingSoon &&
                       (isExpanded ? (
@@ -518,18 +518,18 @@ export default function App() {
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                                <div className="text-base font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
                                   <span>{part.title}</span>
                                   {part.type === 'quiz' && (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200">
+                                    <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200">
                                       音声クイズ
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                                <div className="text-sm text-slate-500 mt-0.5 flex items-center gap-1">
                                   {part.type === 'lesson' ? (
                                     <>
-                                      <BookOpen size={11} />
+                                      <BookOpen size={13} />
                                       <span>解説</span>
                                     </>
                                   ) : (
@@ -574,8 +574,8 @@ export default function App() {
                     }}
                   >
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-[11px] font-bold text-slate-500">次の単元へ進む</span>
-                      <span className="text-[15px] font-extrabold">{nextActiveCourse.shortTitle}</span>
+                      <span className="text-xs font-bold text-slate-500">次の単元へ進む</span>
+                      <span className="text-base font-extrabold">{nextActiveCourse.shortTitle}</span>
                     </div>
                     <ArrowRight size={20} className="shrink-0" />
                   </button>
@@ -590,10 +590,10 @@ export default function App() {
                       }}
                     >
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-[11px] font-bold text-slate-500">
+                        <span className="text-xs font-bold text-slate-500">
                           この資格の全単元を最後まで表示しました
                         </span>
-                        <span className="text-[15px] font-extrabold">
+                        <span className="text-base font-extrabold">
                           最初の単元（{firstActiveCourse.shortTitle}）へ戻る
                         </span>
                       </div>
@@ -612,16 +612,16 @@ export default function App() {
           <div className="max-w-2xl mx-auto">
             <div className="flex justify-between items-center gap-2.5 mb-1.5">
               <div className="min-w-0 flex-1">
-                <div className="player-chapter-label text-[11px] text-slate-500 truncate">
+                <div className="player-chapter-label text-xs text-slate-500 truncate">
                   {playingTrack.course.shortTitle} ・ {playingTrack.chapter.title}
                 </div>
-                <div className="text-[13px] font-bold text-slate-900 truncate">
+                <div className="text-sm font-bold text-slate-900 truncate">
                   {playingTrack.part.title}
                 </div>
               </div>
               <button
                 type="button"
-                className={`autonext-btn text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
+                className={`autonext-btn text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
                   autoNext
                     ? theme.autoNextOn
                     : 'bg-slate-50 text-slate-500 border-slate-200'
@@ -633,7 +633,7 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] tabular-nums text-slate-500 min-w-[36px]">
+              <span className="text-xs tabular-nums text-slate-500 min-w-[40px]">
                 {formatTime(currentTime)}
               </span>
               <input
@@ -645,7 +645,7 @@ export default function App() {
                 onChange={(e) => seekTo(Number(e.target.value))}
                 aria-label="再生位置"
               />
-              <span className="text-[11px] tabular-nums text-slate-500 min-w-[36px] text-right">
+              <span className="text-xs tabular-nums text-slate-500 min-w-[40px] text-right">
                 {formatTime(duration || playingTrack.part.durationSec)}
               </span>
             </div>
@@ -662,7 +662,7 @@ export default function App() {
                         key={spd}
                         type="button"
                         role="menuitem"
-                        className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold text-left whitespace-nowrap cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold text-left whitespace-nowrap cursor-pointer ${
                           spd === playbackRate
                             ? theme.speedActive
                             : 'text-slate-800 hover:bg-slate-50'
@@ -679,7 +679,7 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  className="speed-btn border border-slate-200 bg-slate-50 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer min-w-[58px]"
+                  className="speed-btn border border-slate-200 bg-slate-50 text-slate-900 text-sm font-bold px-3 py-1.5 rounded-xl cursor-pointer min-w-[64px]"
                   onClick={() => setShowSpeedMenu((v) => !v)}
                 >
                   {playbackRate}x
