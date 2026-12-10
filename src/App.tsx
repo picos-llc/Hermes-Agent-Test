@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -16,6 +15,7 @@ import {
   Settings,
   SkipForward,
 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import {
   DEFAULT_SPEED,
   makeChapterKey,
@@ -150,7 +150,9 @@ export default function App() {
 
   const activeCategory = useMemo(() => {
     if (!manifest) return null;
-    return manifest.categories.find((c) => c.id === selectedCategoryId) ?? manifest.categories[0] ?? null;
+    return (
+      manifest.categories.find((c) => c.id === selectedCategoryId) ?? manifest.categories[0] ?? null
+    );
   }, [manifest, selectedCategoryId]);
 
   const activeSummary = useMemo(() => {
@@ -193,8 +195,8 @@ export default function App() {
 
   const completedCount = useMemo(() => {
     if (!courseDetail) return 0;
-    return viewingFlatParts.filter((item) =>
-      completedIds[makePartKey(courseDetail.id, item.part.id)],
+    return viewingFlatParts.filter(
+      (item) => completedIds[makePartKey(courseDetail.id, item.part.id)],
     ).length;
   }, [courseDetail, viewingFlatParts, completedIds]);
 
@@ -235,9 +237,7 @@ export default function App() {
                   role="menu"
                   aria-label="テーマ設定"
                 >
-                  <div className="px-2.5 py-1.5 text-xs font-bold text-slate-500">
-                    カラーテーマ
-                  </div>
+                  <div className="px-2.5 py-1.5 text-xs font-bold text-slate-500">カラーテーマ</div>
                   {THEME_OPTIONS.map((opt) => {
                     const optStyle = THEME_STYLES[opt];
                     const selected = opt === themeColor;
@@ -248,7 +248,9 @@ export default function App() {
                         role="menuitemradio"
                         aria-checked={selected}
                         className={`theme-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
-                          selected ? 'bg-slate-100 text-slate-900' : 'hover:bg-slate-50 text-slate-700'
+                          selected
+                            ? 'bg-slate-100 text-slate-900'
+                            : 'hover:bg-slate-50 text-slate-700'
                         }`}
                         onClick={() => {
                           setThemeColor(opt);
@@ -324,9 +326,7 @@ export default function App() {
                         onClick={() => void selectCourse(course.id)}
                       >
                         <span>{course.shortTitle}</span>
-                        {isSoon && (
-                          <span className="text-xs bg-white/20 px-1 rounded">準備中</span>
-                        )}
+                        {isSoon && <span className="text-xs bg-white/20 px-1 rounded">準備中</span>}
                       </button>
                     );
                   })}
@@ -411,9 +411,7 @@ export default function App() {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-lg font-bold text-slate-900">
-                          {chapter.title}
-                        </span>
+                        <span className="text-lg font-bold text-slate-900">{chapter.title}</span>
                         {chapter.comingSoon ? (
                           <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200">
                             順次追加予定
@@ -540,7 +538,9 @@ export default function App() {
                   >
                     <div className="flex flex-col gap-0.5">
                       <span className="text-xs font-bold text-slate-500">次の単元へ進む</span>
-                      <span className="text-base font-extrabold">{nextActiveCourse.shortTitle}</span>
+                      <span className="text-base font-extrabold">
+                        {nextActiveCourse.shortTitle}
+                      </span>
                     </div>
                     <ArrowRight size={20} className="shrink-0" />
                   </button>
@@ -578,9 +578,13 @@ export default function App() {
             {showKeyPoints &&
               playingTrack.part.keyPoints &&
               playingTrack.part.keyPoints.length > 0 && (
-                <div className={`keypoints-panel mb-2.5 bg-slate-50 border ${theme.keyPointsBorder} rounded-xl px-3.5 py-2.5`}>
+                <div
+                  className={`keypoints-panel mb-2.5 bg-slate-50 border ${theme.keyPointsBorder} rounded-xl px-3.5 py-2.5`}
+                >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <div className={`keypoints-title flex items-center gap-1.5 text-sm font-bold ${theme.keyPointsTitle} min-w-0`}>
+                    <div
+                      className={`keypoints-title flex items-center gap-1.5 text-sm font-bold ${theme.keyPointsTitle} min-w-0`}
+                    >
                       <ListChecks size={17} className="shrink-0" />
                       <span className="truncate">
                         要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
@@ -596,8 +600,8 @@ export default function App() {
                     </button>
                   </div>
                   <ul className="keypoints-list pl-5 list-disc text-sm text-slate-700 space-y-1 leading-relaxed max-h-40 overflow-y-auto pr-1">
-                    {playingTrack.part.keyPoints.map((kp, idx) => (
-                      <li key={idx}>{kp}</li>
+                    {playingTrack.part.keyPoints.map((kp) => (
+                      <li key={kp}>{kp}</li>
                     ))}
                   </ul>
                 </div>
@@ -626,16 +630,16 @@ export default function App() {
                 >
                   <ListChecks size={14} className="shrink-0" />
                   <span>
-                    {showKeyPoints ? '要点を閉じる' : `要点 (${playingTrack.part.keyPoints.length})`}
+                    {showKeyPoints
+                      ? '要点を閉じる'
+                      : `要点 (${playingTrack.part.keyPoints.length})`}
                   </span>
                 </button>
               )}
               <button
                 type="button"
                 className={`autonext-btn text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
-                  autoNext
-                    ? theme.autoNextOn
-                    : 'bg-slate-50 text-slate-500 border-slate-200'
+                  autoNext ? theme.autoNextOn : 'bg-slate-50 text-slate-500 border-slate-200'
                 }`}
                 onClick={toggleAutoNext}
               >
@@ -713,11 +717,7 @@ export default function App() {
                   aria-label={isPlaying ? '一時停止' : '再生'}
                   onClick={togglePlayPause}
                 >
-                  {isPlaying ? (
-                    <Pause size={22} />
-                  ) : (
-                    <Play size={22} className="ml-0.5" />
-                  )}
+                  {isPlaying ? <Pause size={22} /> : <Play size={22} className="ml-0.5" />}
                 </button>
 
                 <button

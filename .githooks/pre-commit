@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+set -eu
+
+echo "[pre-commit] Running Biome check on staged files..."
+npx biome check --staged --no-errors-on-unmatched

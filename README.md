@@ -15,13 +15,14 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 - **バックグラウンド閲覧対応**: 音声を再生しながら別単元タブを閲覧しても再生状態や表示が混同しない分離設計
 - **ながら聴き支援**: 15秒戻し / 15秒送り、Media Session API によるロック画面・イヤホン操作対応、単元末尾の「次の単元へ進む」リンク
 - **カラーテーマ切替**: ヘッダー右上の設定（歯車アイコン）からブルー（標準）・グリーン・ピンクを選択可能（`localStorage` に保存）
-- **進捗管理・要点確認**: 単元×パートごとの聴了チェック＆進捗率を `localStorage` に保存、再生中パートの要点まとめ・確認問題のポイントを表示
+- **進捗管理・要点確認**: 単元×パートごとの聴了チェック＆進捗率を `localStorage` に保存、下部固定プレイヤーの「要点」ボタンから再生中パートの要点をいつでも開閉可能
 
 ---
 
 ## 収録コンテンツ
 
 ### 第1弾：損害保険募集人一般試験（全5区分・23章・92パート）
+
 1. **基礎単位**（全7章・28パート）：保険の仕組み、用語、保険業法、禁止行為、告知義務・クーリングオフ、関連法令、自賠責・地震保険
 2. **自動車保険単位**（全4章・16パート）：自賠責との違い、対人/対物賠償、人身傷害・搭乗者傷害、車両保険（一般/エコノミー）、ノンフリート等級、特約
 3. **火災保険単位**（全4章・16パート）：建物/家財・明記物件、火災・風水雪災・失火責任法、水災要件、地震保険の詳細・割引
@@ -33,6 +34,7 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 ## 技術スタック
 
 - **フロントエンド**: Vite + React + TypeScript + Zustand (`persist`) + Tailwind CSS (`@tailwindcss/vite`) + `lucide-react`
+- **品質管理**: Biome（lint / format）+ Playwright E2E + Git hooks（`pre-commit` / `pre-push`）
 - **音声生成**: `edge-tts`（`ja-JP-NanamiNeural`）+ `ffprobe`（再生時間自動計測）
 - **ホスティング**: GitHub Pages（`main` ブランチの `/docs` ディレクトリを配信）
 
@@ -46,7 +48,8 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 │   ├── architecture.md         # 全体設計書
 │   └── qa-plan.md              # QA テスト計画書
 ├── .githooks/
-│   └── pre-push                # push 前にビルド & E2E テストを実行
+│   ├── pre-commit              # commit 前にステージ済みファイルを Biome check
+│   └── pre-push                # push 前に Biome check & ビルド & E2E テストを実行
 ├── docs/                       # Vite 本番ビルド出力（GitHub Pages 配信元）
 ├── public/
 │   ├── data/
@@ -87,14 +90,23 @@ npm run build
 # プレビュー確認
 npm run preview
 
+# Biome による lint & format チェック / 自動修正
+npm run check
+npm run check:fix
+
 # Playwright E2E テスト実行（QA 計画書: design/qa-plan.md）
 npm run test:e2e
 ```
 
-### Git pre-push hook
-`npm install` 時（`prepare` スクリプト）に `git config core.hooksPath .githooks` が設定され、`git push` 前に自動で `npm run build && npm run test:e2e` が実行されます。テストが通らない場合は push が中断されます。
+### Git hooks (`pre-commit` / `pre-push`)
+
+`npm install` 時（`prepare` スクリプト）に `git config core.hooksPath .githooks` が設定されます。
+
+- **`pre-commit`**: ステージング済みファイルに対して `biome check --staged` を自動実行します。
+- **`pre-push`**: `npm run check && npm run build && npm run test:e2e` を自動実行し、通らない場合は push を中断します。
 
 ### 音声の一括生成（Edge TTS）
+
 ```bash
 uvx --from edge-tts python3 scripts/generate_tts.py --course sonpo-kiso
 ```
@@ -102,5 +114,6 @@ uvx --from edge-tts python3 scripts/generate_tts.py --course sonpo-kiso
 ---
 
 ## 開発運用ルール
+
 - 開発が一段落したら、実装内容に合わせて `README.md` を更新する
 - Issue / Pull Request を作成した際は、URL を Discord スレッドへ共有する

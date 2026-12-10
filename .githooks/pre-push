@@ -1,6 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
+echo "[pre-push] Running Biome check..."
+npm run check
+
 echo "[pre-push] Running production build (tsc -b && vite build)..."
 npm run build
 

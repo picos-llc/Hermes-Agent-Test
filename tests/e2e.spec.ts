@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 async function attachErrorCollectors(page: Page) {
   const errors: string[] = [];
@@ -91,9 +91,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     expect(totalAudioCount).toBe(92);
   });
 
-  test('QA-03: デフォルト速度 1.15x・速度変更・Zustand persist リロード復元', async ({
-    page,
-  }) => {
+  test('QA-03: デフォルト速度 1.15x・速度変更・Zustand persist リロード復元', async ({ page }) => {
     const errors = await attachErrorCollectors(page);
     const speedBtn = page.locator('.speed-btn');
 
@@ -104,7 +102,8 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     const stored = await page.evaluate(() => localStorage.getItem('listening-pass-storage'));
     expect(stored).toBeTruthy();
-    expect(JSON.parse(stored!).state.playbackRate).toBe(1.5);
+    if (!stored) throw new Error('listening-pass-storage is missing');
+    expect(JSON.parse(stored).state.playbackRate).toBe(1.5);
 
     await page.reload();
     await expect(page.locator('.speed-btn')).toHaveText('1.5x');
@@ -187,9 +186,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     expect(errors).toEqual([]);
   });
 
-  test('QA-08: 試験対策バッジ非表示と設定歯車からのカラーテーマ切替・永続化', async ({
-    page,
-  }) => {
+  test('QA-08: 試験対策バッジ非表示と設定歯車からのカラーテーマ切替・永続化', async ({ page }) => {
     const errors = await attachErrorCollectors(page);
 
     await expect(page.locator('header')).not.toContainText('12/14 試験対策');
@@ -211,7 +208,9 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
   test('QA-09: スマホ表示で全単元タブが横スクロールなしで見切れずに収まる', async ({ page }) => {
     const errors = await attachErrorCollectors(page);
-    const viewport = page.viewportSize()!;
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    if (!viewport) return;
 
     const containerOverflow = await page.locator('.unit-tabs-container').evaluate((el) => ({
       scrollWidth: el.scrollWidth,
@@ -225,8 +224,9 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     for (let i = 0; i < count; i++) {
       const box = await tabs.nth(i).boundingBox();
       expect(box).not.toBeNull();
-      expect(box!.x).toBeGreaterThanOrEqual(0);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      if (!box) continue;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     }
 
     expect(errors).toEqual([]);
