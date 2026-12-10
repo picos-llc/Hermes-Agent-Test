@@ -204,13 +204,13 @@ export const usePlayerStore = create<PlayerState>()(
           const matched = allCourses.find((x) => x.course.id === selectedCourseId);
           const resolvedCatId = matched
             ? matched.catId
-            : (data.categories.find((c) => c.id === selectedCategoryId) ?? data.categories[0])
-                ?.id ?? '';
+            : ((data.categories.find((c) => c.id === selectedCategoryId) ?? data.categories[0])
+                ?.id ?? '');
           const resolvedCat = data.categories.find((c) => c.id === resolvedCatId);
           const resolvedCourseId = matched
             ? matched.course.id
-            : (resolvedCat?.courses.find((c) => c.status === 'active') ?? resolvedCat?.courses[0])
-                ?.id ?? '';
+            : ((resolvedCat?.courses.find((c) => c.status === 'active') ?? resolvedCat?.courses[0])
+                ?.id ?? '');
 
           set({
             manifest: data,
@@ -331,7 +331,10 @@ export const usePlayerStore = create<PlayerState>()(
 
       seekBy: (deltaSec) => {
         const audio = getAudio();
-        const target = Math.min(Math.max(0, audio.currentTime + deltaSec), audio.duration || Infinity);
+        const target = Math.min(
+          Math.max(0, audio.currentTime + deltaSec),
+          audio.duration || Infinity,
+        );
         audio.currentTime = target;
         set({ currentTime: target });
       },
