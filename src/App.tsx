@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -84,6 +85,7 @@ export default function App() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const shouldAutoPlayRef = useRef(false);
+  const shouldAutoPlayNextCourseRef = useRef(false);
 
   // Load courses manifest
   useEffect(() => {
@@ -134,6 +136,19 @@ export default function App() {
     return activeCategory.courses.find((c) => c.id === selectedCourseId) ?? null;
   }, [activeCategory, selectedCourseId]);
 
+  const nextActiveCourse = useMemo(() => {
+    if (!activeCategory || !selectedCourseId) return null;
+    const activeCourses = activeCategory.courses.filter((c) => c.status === 'active');
+    const idx = activeCourses.findIndex((c) => c.id === selectedCourseId);
+    if (idx < 0 || idx >= activeCourses.length - 1) return null;
+    return activeCourses[idx + 1];
+  }, [activeCategory, selectedCourseId]);
+
+  const firstActiveCourse = useMemo(() => {
+    if (!activeCategory) return null;
+    return activeCategory.courses.find((c) => c.status === 'active') ?? null;
+  }, [activeCategory]);
+
   // Load selected course detail
   useEffect(() => {
     if (!activeCategory || !selectedCourseId) return;
@@ -163,10 +178,20 @@ export default function App() {
         setCourseDetail(detail);
 
         const allParts = detail.chapters.flatMap((ch) => ch.parts);
-        setActivePartId((prev) => {
-          if (prev && allParts.some((p) => p.id === prev)) return prev;
-          return allParts[0]?.id ?? '';
-        });
+        if (shouldAutoPlayNextCourseRef.current && allParts[0]) {
+          shouldAutoPlayNextCourseRef.current = false;
+          shouldAutoPlayRef.current = true;
+          setActivePartId(allParts[0].id);
+          localStorage.setItem(STORAGE_KEYS.lastPart, allParts[0].id);
+          setExpandedChapters({ [detail.chapters[0]?.number ?? 1]: true });
+          setCurrentTime(0);
+          setDuration(allParts[0].durationSec || 0);
+        } else {
+          setActivePartId((prev) => {
+            if (prev && allParts.some((p) => p.id === prev)) return prev;
+            return allParts[0]?.id ?? '';
+          });
+        }
         setLoading(false);
       } catch (err) {
         if (!cancelled) {
@@ -541,6 +566,46 @@ export default function App() {
                 </section>
               );
             })}
+
+            {(nextActiveCourse || (firstActiveCourse && firstActiveCourse.id !== selectedCourseId)) && (
+              <section className="next-unit-card">
+                {nextActiveCourse ? (
+                  <button
+                    type="button"
+                    className="next-unit-btn"
+                    onClick={() => {
+                      setSelectedCourseId(nextActiveCourse.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <div className="next-unit-text">
+                      <span className="next-unit-label">次の単元へ進む</span>
+                      <span className="next-unit-title">{nextActiveCourse.shortTitle}</span>
+                    </div>
+                    <ArrowRight size={20} />
+                  </button>
+                ) : (
+                  firstActiveCourse && (
+                    <button
+                      type="button"
+                      className="next-unit-btn secondary"
+                      onClick={() => {
+                        setSelectedCourseId(firstActiveCourse.id);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      <div className="next-unit-text">
+                        <span className="next-unit-label">この資格の全単元を最後まで表示しました</span>
+                        <span className="next-unit-title">
+                          最初の単元（{firstActiveCourse.shortTitle}）へ戻る
+                        </span>
+                      </div>
+                      <ArrowRight size={20} />
+                    </button>
+                  )
+                )}
+              </section>
+            )}
           </>
         )}
       </main>
@@ -566,8 +631,14 @@ export default function App() {
           if (activeItem) {
             setCompletedIds((prev) => ({ ...prev, [activeItem.part.id]: true }));
           }
-          if (autoNext && hasNextPart) {
-            playNextPart();
+          if (autoNext) {
+            if (hasNextPart) {
+              playNextPart();
+            } else if (nextActiveCourse) {
+              shouldAutoPlayNextCourseRef.current = true;
+              setSelectedCourseId(nextActiveCourse.id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
           }
         }}
       />

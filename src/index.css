@@ -634,3 +634,51 @@ body {
   color: var(--text-muted);
   font-size: 14px;
 }
+
+.next-unit-card {
+  margin-top: 4px;
+}
+
+.next-unit-btn {
+  width: 100%;
+  appearance: none;
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+  color: var(--primary-dark);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+}
+
+.next-unit-btn:active {
+  transform: scale(0.99);
+}
+
+.next-unit-btn.secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.next-unit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.next-unit-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.next-unit-title {
+  font-size: 15px;
+  font-weight: 800;
+}
