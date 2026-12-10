@@ -21,7 +21,7 @@
           "shortTitle": "自動車保険",
           "description": "自賠責との違い、対人/対物・人身傷害・車両保険、等級制度、特約まで支払可否を含めて網羅。",
           "dataPath": "data/sonpo-auto/course.json",
-          "status": "coming_soon"
+          "status": "active"
         },
         {
           "id": "sonpo-fire",
@@ -29,7 +29,7 @@
           "shortTitle": "火災保険",
           "description": "建物/家財、火災・風災・水災の支払条件、地震保険の詳細、価額評価・免責まで網羅。",
           "dataPath": "data/sonpo-fire/course.json",
-          "status": "coming_soon"
+          "status": "active"
         },
         {
           "id": "sonpo-injury",
@@ -37,7 +37,7 @@
           "shortTitle": "傷害・疾病保険",
           "description": "急激・偶然・外来の3要件、国内/海外旅行保険、疾病・医療保険、職種級別まで網羅。",
           "dataPath": "data/sonpo-injury/course.json",
-          "status": "coming_soon"
+          "status": "active"
         }
       ]
     }
