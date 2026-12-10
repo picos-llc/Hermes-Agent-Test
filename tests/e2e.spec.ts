@@ -207,4 +207,27 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     expect(errors).toEqual([]);
   });
+
+  test('QA-09: スマホ表示で全単元タブが横スクロールなしで見切れずに収まる', async ({ page }) => {
+    const errors = await attachErrorCollectors(page);
+    const viewport = page.viewportSize()!;
+
+    const containerOverflow = await page.locator('.unit-tabs-container').evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(containerOverflow.scrollWidth).toBeLessThanOrEqual(containerOverflow.clientWidth);
+
+    const tabs = page.locator('.unit-tab');
+    const count = await tabs.count();
+    expect(count).toBe(5);
+    for (let i = 0; i < count; i++) {
+      const box = await tabs.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+    }
+
+    expect(errors).toEqual([]);
+  });
 });
