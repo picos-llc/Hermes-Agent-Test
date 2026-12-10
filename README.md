@@ -31,7 +31,7 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 
 ## 技術スタック
 
-- **フロントエンド**: Vite + React + TypeScript + Tailwind CSS (`@tailwindcss/vite`) + `lucide-react`
+- **フロントエンド**: Vite + React + TypeScript + Zustand (`persist`) + Tailwind CSS (`@tailwindcss/vite`) + `lucide-react`
 - **音声生成**: `edge-tts`（`ja-JP-NanamiNeural`）+ `ffprobe`（再生時間自動計測）
 - **ホスティング**: GitHub Pages（`main` ブランチの `/docs` ディレクトリを配信）
 
