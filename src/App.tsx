@@ -271,7 +271,7 @@ export default function App() {
           {manifest && (
             <>
               <div
-                className="flex gap-2 overflow-x-auto pb-1 no-scrollbar"
+                className="flex flex-wrap gap-2 pb-1"
                 role="tablist"
                 aria-label="資格カテゴリ選択"
               >
@@ -303,7 +303,7 @@ export default function App() {
 
               {activeCategory && (
                 <div
-                  className="flex gap-1.5 overflow-x-auto mt-2.5 pt-2.5 border-t border-white/20 no-scrollbar"
+                  className="unit-tabs-container flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-white/20"
                   role="tablist"
                   aria-label="単位・科目選択"
                 >
@@ -316,7 +316,7 @@ export default function App() {
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        className={`unit-tab shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
+                        className={`unit-tab inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer transition-colors ${
                           isActive
                             ? `active bg-white/95 ${theme.tabActiveText} border-white`
                             : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
