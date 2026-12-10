@@ -38,6 +38,15 @@
           "description": "急激・偶然・外来の3要件、国内/海外旅行保険、疾病・医療保険、職種級別まで網羅。",
           "dataPath": "data/sonpo-injury/course.json",
           "status": "active"
+        },
+        {
+          "id": "sonpo-glossary",
+          "title": "損害保険募集人一般試験（重要用語チェック）",
+          "shortTitle": "重要用語チェック",
+          "badge": "直前対策",
+          "description": "保険者・無効/取消・告知義務・代位からソルベンシー・マージン比率や契約者保護機構まで、頻出用語を一問一答＆聞き流しで確認。",
+          "dataPath": "data/sonpo-glossary/course.json",
+          "status": "active"
         }
       ]
     }
