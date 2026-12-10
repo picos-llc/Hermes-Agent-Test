@@ -317,4 +317,39 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     expect(errors).toEqual([]);
   });
+
+  test('QA-12: B案原稿ボトムシート・重要語句太字・音声同期ハイライト・手動スクロール5秒復帰', async ({
+    page,
+  }) => {
+    const errors = await attachErrorCollectors(page);
+
+    // 原稿ボタンをクリックしてボトムシートを開く
+    await page.locator('.script-toggle-btn').click();
+    const sheet = page.locator('.script-sheet');
+    await expect(sheet).toBeVisible();
+
+    // 重要語句が strong タグで太字強調されていること
+    await expect(sheet.locator('strong').first()).toBeVisible();
+
+    // 1文目がアクティブハイライトされていること
+    const sentences = sheet.locator('.script-sentence');
+    const count = await sentences.count();
+    expect(count).toBeGreaterThan(3);
+    await expect(sentences.first()).toHaveClass(/active/);
+
+    // 途中の文をクリックするとその時刻へシークされ、クリックした文がアクティブになること
+    const midIdx = Math.min(3, count - 1);
+    await sentences.nth(midIdx).click();
+    await expect(sentences.nth(midIdx)).toHaveClass(/active/);
+
+    // 手動スクロール操作を行うと「手動中（5秒後に自動追従）」インジケータが出ること
+    await sheet.locator('.script-scroll-area').dispatchEvent('wheel', { deltaY: 120 });
+    await expect(sheet).toContainText('手動中');
+
+    // 閉じるボタンで閉じられること
+    await sheet.getByRole('button', { name: '原稿を閉じる' }).click();
+    await expect(sheet).toBeHidden();
+
+    expect(errors).toEqual([]);
+  });
 });

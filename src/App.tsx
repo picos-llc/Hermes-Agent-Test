@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  FileText,
   ListChecks,
   Menu,
   Pause,
@@ -13,8 +14,9 @@ import {
   RotateCcw,
   RotateCw,
   SkipForward,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   DEFAULT_SPEED,
@@ -24,6 +26,7 @@ import {
   type ThemeColor,
   usePlayerStore,
 } from './store/usePlayerStore';
+import { highlightKeywords } from './utils/highlightKeywords';
 
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -49,6 +52,7 @@ interface ThemeStyle {
   seekAccent: string;
   speedActive: string;
   playMainBtn: string;
+  activeSentence: string;
 }
 
 const THEME_OPTIONS: ThemeColor[] = ['blue', 'green', 'pink'];
@@ -71,6 +75,7 @@ const THEME_STYLES: Record<ThemeColor, ThemeStyle> = {
     seekAccent: 'accent-blue-600',
     speedActive: 'bg-blue-50 text-blue-700',
     playMainBtn: 'bg-blue-600 shadow-blue-600/35',
+    activeSentence: 'bg-blue-50/95 border-l-4 border-blue-600 text-slate-950',
   },
   green: {
     label: 'グリーン',
@@ -89,6 +94,7 @@ const THEME_STYLES: Record<ThemeColor, ThemeStyle> = {
     seekAccent: 'accent-emerald-600',
     speedActive: 'bg-emerald-50 text-emerald-700',
     playMainBtn: 'bg-emerald-600 shadow-emerald-600/35',
+    activeSentence: 'bg-emerald-50/95 border-l-4 border-emerald-600 text-slate-950',
   },
   pink: {
     label: 'ピンク',
@@ -107,12 +113,17 @@ const THEME_STYLES: Record<ThemeColor, ThemeStyle> = {
     seekAccent: 'accent-pink-500',
     speedActive: 'bg-pink-50 text-pink-700',
     playMainBtn: 'bg-pink-500 shadow-pink-500/35',
+    activeSentence: 'bg-pink-50/95 border-l-4 border-pink-500 text-slate-950',
   },
 };
 
 export default function App() {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [showScriptSheet, setShowScriptSheet] = useState(false);
+  const [isUserScrolling, setIsUserScrolling] = useState(false);
+  const userScrollTimerRef = useRef<number | null>(null);
+  const activeSentenceRef = useRef<HTMLButtonElement | null>(null);
 
   const manifest = usePlayerStore((s) => s.manifest);
   const selectedCategoryId = usePlayerStore((s) => s.selectedCategoryId);
@@ -222,6 +233,42 @@ export default function App() {
 
   const progressPct =
     viewingFlatParts.length > 0 ? Math.round((completedCount / viewingFlatParts.length) * 100) : 0;
+
+  const activeSentenceIndex = useMemo(() => {
+    const timed = playingTrack?.part.timedSentences;
+    if (!timed || timed.length === 0) return -1;
+    const idx = timed.findIndex((s) => currentTime >= s.start && currentTime < s.end);
+    if (idx >= 0) return idx;
+    if (currentTime >= timed[timed.length - 1].start) return timed.length - 1;
+    return 0;
+  }, [playingTrack, currentTime]);
+
+  const handleUserScrollInteraction = useCallback(() => {
+    setIsUserScrolling(true);
+    if (userScrollTimerRef.current !== null) {
+      window.clearTimeout(userScrollTimerRef.current);
+    }
+    userScrollTimerRef.current = window.setTimeout(() => {
+      setIsUserScrolling(false);
+      userScrollTimerRef.current = null;
+    }, 5000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (userScrollTimerRef.current !== null) {
+        window.clearTimeout(userScrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showScriptSheet || isUserScrolling || activeSentenceIndex < 0) return;
+    activeSentenceRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }, [showScriptSheet, isUserScrolling, activeSentenceIndex]);
 
   return (
     <div className="min-h-screen pb-44 bg-slate-100 text-slate-900" data-theme={themeColor}>
@@ -595,6 +642,95 @@ export default function App() {
         )}
       </main>
 
+      {playingTrack && showScriptSheet && (
+        <>
+          <div
+            className="script-backdrop fixed inset-0 bg-slate-900/45 z-40 transition-opacity"
+            aria-hidden="true"
+            onClick={() => setShowScriptSheet(false)}
+          />
+          <section
+            className="script-sheet animate-slide-up fixed inset-x-0 bottom-[156px] max-w-2xl mx-auto bg-white rounded-t-3xl border border-slate-200 shadow-2xl z-50 flex flex-col max-h-[58vh]"
+            role="dialog"
+            aria-label="読み上げ原稿"
+          >
+            <div className="flex justify-center pt-2.5 pb-1 shrink-0">
+              <div className="w-10 h-1 rounded-full bg-slate-300" />
+            </div>
+            <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <div className={`text-sm font-bold ${theme.keyPointsTitle} truncate`}>
+                  読み上げ原稿（{playingTrack.part.title}）
+                </div>
+                <div className="text-xs text-slate-500 flex items-center gap-2">
+                  <span>
+                    {playingTrack.course.shortTitle} ・ {playingTrack.chapter.title}
+                  </span>
+                  {isUserScrolling && (
+                    <button
+                      type="button"
+                      className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 cursor-pointer"
+                      onClick={() => {
+                        if (userScrollTimerRef.current !== null) {
+                          window.clearTimeout(userScrollTimerRef.current);
+                          userScrollTimerRef.current = null;
+                        }
+                        setIsUserScrolling(false);
+                      }}
+                    >
+                      手動中（5秒後に自動追従 / 今すぐ戻る）
+                    </button>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer shrink-0"
+                onClick={() => setShowScriptSheet(false)}
+                aria-label="原稿を閉じる"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div
+              className="script-scroll-area p-4 overflow-y-auto text-base leading-7 text-slate-700 space-y-2"
+              onWheel={handleUserScrollInteraction}
+              onTouchStart={handleUserScrollInteraction}
+              onTouchMove={handleUserScrollInteraction}
+              onPointerDown={handleUserScrollInteraction}
+            >
+              {playingTrack.part.timedSentences && playingTrack.part.timedSentences.length > 0 ? (
+                playingTrack.part.timedSentences.map((seg, idx) => {
+                  const isActive = idx === activeSentenceIndex;
+                  return (
+                    <button
+                      key={`${seg.start}-${seg.text.slice(0, 12)}`}
+                      ref={isActive ? activeSentenceRef : null}
+                      type="button"
+                      onClick={() => seekTo(seg.start)}
+                      className={`script-sentence w-full text-left block rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer ${
+                        seg.paragraphBreak ? 'mt-3' : ''
+                      } ${isActive ? `${theme.activeSentence} active` : 'hover:bg-slate-50'}`}
+                    >
+                      {highlightKeywords(seg.text)}
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="space-y-3">
+                  {(playingTrack.part.script ?? '')
+                    .split(/\n\s*\n/)
+                    .filter(Boolean)
+                    .map((para) => (
+                      <p key={para.slice(0, 20)}>{highlightKeywords(para)}</p>
+                    ))}
+                </div>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+
       {playingTrack && (
         <footer className="fixed inset-x-0 bottom-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.12)] px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] z-50">
           <div className="max-w-2xl mx-auto">
@@ -639,7 +775,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               {playingTrack.part.keyPoints && playingTrack.part.keyPoints.length > 0 && (
                 <button
                   type="button"
@@ -657,6 +793,21 @@ export default function App() {
                       ? '要点を閉じる'
                       : `要点 (${playingTrack.part.keyPoints.length})`}
                   </span>
+                </button>
+              )}
+              {(playingTrack.part.script || playingTrack.part.timedSentences?.length) && (
+                <button
+                  type="button"
+                  aria-expanded={showScriptSheet}
+                  className={`script-toggle-btn inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
+                    showScriptSheet
+                      ? theme.autoNextOn
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                  onClick={() => setShowScriptSheet((v) => !v)}
+                >
+                  <FileText size={14} className="shrink-0" />
+                  <span>{showScriptSheet ? '原稿を閉じる' : '原稿'}</span>
                 </button>
               )}
               <button
