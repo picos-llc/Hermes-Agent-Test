@@ -35,7 +35,21 @@ function formatTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
+function makePartKey(courseId: string, partId: string): string {
+  return `${courseId}:${partId}`;
+}
+
+function makeChapterKey(courseId: string, chapterNumber: number): string {
+  return `${courseId}:${chapterNumber}`;
+}
+
 interface FlatPart {
+  chapter: ChapterItem;
+  part: PartItem;
+}
+
+interface PlayingTrack {
+  course: CourseDetail;
   chapter: ChapterItem;
   part: PartItem;
 }
@@ -54,9 +68,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [activePartId, setActivePartId] = useState<string>(() => {
-    return localStorage.getItem(STORAGE_KEYS.lastPart) || '';
-  });
+  const [playingTrack, setPlayingTrack] = useState<PlayingTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -74,18 +86,29 @@ export default function App() {
   const [completedIds, setCompletedIds] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.completed);
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, boolean>;
+      const migrated: Record<string, boolean> = {};
+      for (const [key, val] of Object.entries(parsed)) {
+        if (!val) continue;
+        if (key.includes(':')) {
+          migrated[key] = true;
+        } else {
+          migrated[makePartKey('sonpo-kiso', key)] = true;
+        }
+      }
+      return migrated;
     } catch {
       return {};
     }
   });
 
-  const [expandedChapters, setExpandedChapters] = useState<Record<number, boolean>>({ 1: true });
+  const [expandedChapters, setExpandedChapters] = useState<Record<string, boolean>>({});
   const [showKeyPoints, setShowKeyPoints] = useState(true);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const shouldAutoPlayRef = useRef(false);
-  const shouldAutoPlayNextCourseRef = useRef(false);
+  const courseCacheRef = useRef<Record<string, CourseDetail>>({});
 
   // Load courses manifest
   useEffect(() => {
@@ -149,7 +172,7 @@ export default function App() {
     return activeCategory.courses.find((c) => c.status === 'active') ?? null;
   }, [activeCategory]);
 
-  // Load selected course detail
+  // Load selected (viewing) course detail — NEVER clobber currently playingTrack
   useEffect(() => {
     if (!activeCategory || !selectedCourseId) return;
     const summary = activeCategory.courses.find((c) => c.id === selectedCourseId);
@@ -165,6 +188,14 @@ export default function App() {
       return;
     }
 
+    const cached = courseCacheRef.current[summary.id];
+    if (cached) {
+      setCourseDetail(cached);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -175,23 +206,22 @@ export default function App() {
         if (!res.ok) throw new Error('コース詳細の読み込みに失敗しました');
         const detail = (await res.json()) as CourseDetail;
         if (cancelled) return;
+        courseCacheRef.current[summary.id] = detail;
         setCourseDetail(detail);
 
-        const allParts = detail.chapters.flatMap((ch) => ch.parts);
-        if (shouldAutoPlayNextCourseRef.current && allParts[0]) {
-          shouldAutoPlayNextCourseRef.current = false;
-          shouldAutoPlayRef.current = true;
-          setActivePartId(allParts[0].id);
-          localStorage.setItem(STORAGE_KEYS.lastPart, allParts[0].id);
-          setExpandedChapters({ [detail.chapters[0]?.number ?? 1]: true });
-          setCurrentTime(0);
-          setDuration(allParts[0].durationSec || 0);
-        } else {
-          setActivePartId((prev) => {
-            if (prev && allParts.some((p) => p.id === prev)) return prev;
-            return allParts[0]?.id ?? '';
-          });
-        }
+        // Initialize playingTrack only once on first load
+        setPlayingTrack((prevTrack) => {
+          if (prevTrack) return prevTrack;
+          const all = detail.chapters.flatMap((chapter) =>
+            chapter.parts.map((part) => ({ chapter, part })),
+          );
+          const savedPartId = localStorage.getItem(STORAGE_KEYS.lastPart) || '';
+          const matched = all.find((x) => x.part.id === savedPartId) ?? all[0];
+          if (!matched) return null;
+          setDuration(matched.part.durationSec || 0);
+          return { course: detail, chapter: matched.chapter, part: matched.part };
+        });
+
         setLoading(false);
       } catch (err) {
         if (!cancelled) {
@@ -206,20 +236,38 @@ export default function App() {
     };
   }, [activeCategory, selectedCourseId, baseUrl]);
 
-  const flatParts: FlatPart[] = useMemo(() => {
+  const viewingFlatParts: FlatPart[] = useMemo(() => {
     if (!courseDetail) return [];
     return courseDetail.chapters.flatMap((chapter) =>
       chapter.parts.map((part) => ({ chapter, part })),
     );
   }, [courseDetail]);
 
-  const activeIndex = useMemo(
-    () => flatParts.findIndex((item) => item.part.id === activePartId),
-    [flatParts, activePartId],
-  );
+  const playingFlatParts: FlatPart[] = useMemo(() => {
+    if (!playingTrack) return [];
+    return playingTrack.course.chapters.flatMap((chapter) =>
+      chapter.parts.map((part) => ({ chapter, part })),
+    );
+  }, [playingTrack]);
 
-  const activeItem = activeIndex >= 0 ? flatParts[activeIndex] : null;
-  const hasNextPart = activeIndex >= 0 && activeIndex < flatParts.length - 1;
+  const playingIndex = useMemo(() => {
+    if (!playingTrack) return -1;
+    return playingFlatParts.findIndex((item) => item.part.id === playingTrack.part.id);
+  }, [playingFlatParts, playingTrack]);
+
+  const hasNextInPlayingCourse = playingIndex >= 0 && playingIndex < playingFlatParts.length - 1;
+
+  const nextCourseForPlaying = useMemo(() => {
+    if (!manifest || !playingTrack) return null;
+    for (const cat of manifest.categories) {
+      const activeCourses = cat.courses.filter((c) => c.status === 'active');
+      const idx = activeCourses.findIndex((c) => c.id === playingTrack.course.id);
+      if (idx >= 0 && idx < activeCourses.length - 1) {
+        return { categoryId: cat.id, summary: activeCourses[idx + 1] };
+      }
+    }
+    return null;
+  }, [manifest, playingTrack]);
 
   // Apply playbackRate reliably
   useEffect(() => {
@@ -237,25 +285,31 @@ export default function App() {
     localStorage.setItem(STORAGE_KEYS.completed, JSON.stringify(completedIds));
   }, [completedIds]);
 
-  const selectPart = useCallback((part: PartItem, chapterNumber: number, autoPlay: boolean) => {
-    shouldAutoPlayRef.current = autoPlay;
-    setActivePartId(part.id);
-    localStorage.setItem(STORAGE_KEYS.lastPart, part.id);
-    setExpandedChapters((prev) => ({ ...prev, [chapterNumber]: true }));
-    setCurrentTime(0);
-    setDuration(part.durationSec || 0);
-  }, []);
+  const selectTrack = useCallback(
+    (course: CourseDetail, chapter: ChapterItem, part: PartItem, autoPlay: boolean) => {
+      shouldAutoPlayRef.current = autoPlay;
+      setPlayingTrack({ course, chapter, part });
+      localStorage.setItem(STORAGE_KEYS.lastPart, part.id);
+      setExpandedChapters((prev) => ({
+        ...prev,
+        [makeChapterKey(course.id, chapter.number)]: true,
+      }));
+      setCurrentTime(0);
+      setDuration(part.durationSec || 0);
+    },
+    [],
+  );
 
   const togglePlayPause = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !activeItem) return;
+    if (!audio || !playingTrack) return;
     if (audio.paused) {
       audio.playbackRate = playbackRate;
       void audio.play();
     } else {
       audio.pause();
     }
-  }, [activeItem, playbackRate]);
+  }, [playingTrack, playbackRate]);
 
   const seekBy = useCallback((deltaSec: number) => {
     const audio = audioRef.current;
@@ -265,30 +319,57 @@ export default function App() {
     setCurrentTime(target);
   }, []);
 
-  const playNextPart = useCallback(() => {
-    if (activeIndex < 0 || activeIndex >= flatParts.length - 1) return;
-    const next = flatParts[activeIndex + 1];
-    selectPart(next.part, next.chapter.number, true);
-  }, [activeIndex, flatParts, selectPart]);
+  const playNextTrack = useCallback(async () => {
+    if (!playingTrack) return;
+    if (playingIndex >= 0 && playingIndex < playingFlatParts.length - 1) {
+      const next = playingFlatParts[playingIndex + 1];
+      selectTrack(playingTrack.course, next.chapter, next.part, true);
+      return;
+    }
+    if (nextCourseForPlaying) {
+      try {
+        let nextDetail = courseCacheRef.current[nextCourseForPlaying.summary.id];
+        if (!nextDetail) {
+          const res = await fetch(`${baseUrl}${nextCourseForPlaying.summary.dataPath}`);
+          if (!res.ok) return;
+          nextDetail = (await res.json()) as CourseDetail;
+          courseCacheRef.current[nextCourseForPlaying.summary.id] = nextDetail;
+        }
+        const firstChapter = nextDetail.chapters[0];
+        const firstPart = firstChapter?.parts[0];
+        if (firstChapter && firstPart) {
+          setSelectedCategoryId(nextCourseForPlaying.categoryId);
+          setSelectedCourseId(nextCourseForPlaying.summary.id);
+          setCourseDetail(nextDetail);
+          selectTrack(nextDetail, firstChapter, firstPart, true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch {
+        // ignore network error on auto-advance
+      }
+    }
+  }, [playingTrack, playingIndex, playingFlatParts, nextCourseForPlaying, baseUrl, selectTrack]);
 
-  const playPrevPart = useCallback(() => {
-    if (activeIndex <= 0) return;
-    const prev = flatParts[activeIndex - 1];
-    selectPart(prev.part, prev.chapter.number, true);
-  }, [activeIndex, flatParts, selectPart]);
+  const playPrevTrack = useCallback(() => {
+    if (!playingTrack || playingIndex <= 0) return;
+    const prev = playingFlatParts[playingIndex - 1];
+    selectTrack(playingTrack.course, prev.chapter, prev.part, true);
+  }, [playingTrack, playingIndex, playingFlatParts, selectTrack]);
 
-  const toggleCompleted = useCallback((partId: string) => {
-    setCompletedIds((prev) => ({ ...prev, [partId]: !prev[partId] }));
+  const toggleCompleted = useCallback((courseId: string, partId: string) => {
+    const key = makePartKey(courseId, partId);
+    setCompletedIds((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
 
-  // Sync audio src when activeItem changes
+  // Sync audio src when playingTrack changes
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !activeItem) return;
-    const nextSrc = `${baseUrl}${activeItem.part.audioPath}`;
-    if (audio.getAttribute('data-part-id') !== activeItem.part.id) {
+    if (!audio || !playingTrack) return;
+    const trackKey = makePartKey(playingTrack.course.id, playingTrack.part.id);
+    const nextSrc = `${baseUrl}${playingTrack.part.audioPath}`;
+    if (audio.getAttribute('data-track-key') !== trackKey) {
       audio.src = nextSrc;
-      audio.setAttribute('data-part-id', activeItem.part.id);
+      audio.setAttribute('data-track-key', trackKey);
       audio.load();
       audio.playbackRate = playbackRate;
       if (shouldAutoPlayRef.current) {
@@ -296,15 +377,15 @@ export default function App() {
         void audio.play();
       }
     }
-  }, [activeItem, baseUrl, playbackRate]);
+  }, [playingTrack, baseUrl, playbackRate]);
 
   // Media Session API for lock-screen & headphone controls
   useEffect(() => {
-    if (!('mediaSession' in navigator) || !activeItem || !courseDetail) return;
+    if (!('mediaSession' in navigator) || !playingTrack) return;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: activeItem.part.title,
-      artist: courseDetail.shortTitle,
-      album: activeItem.chapter.title,
+      title: playingTrack.part.title,
+      artist: playingTrack.course.shortTitle,
+      album: playingTrack.chapter.title,
     });
 
     navigator.mediaSession.setActionHandler('play', () => {
@@ -318,24 +399,34 @@ export default function App() {
     });
     navigator.mediaSession.setActionHandler('seekbackward', () => seekBy(-15));
     navigator.mediaSession.setActionHandler('seekforward', () => seekBy(15));
-    navigator.mediaSession.setActionHandler('previoustrack', activeIndex > 0 ? playPrevPart : null);
-    navigator.mediaSession.setActionHandler('nexttrack', hasNextPart ? playNextPart : null);
+    navigator.mediaSession.setActionHandler(
+      'previoustrack',
+      playingIndex > 0 ? playPrevTrack : null,
+    );
+    navigator.mediaSession.setActionHandler(
+      'nexttrack',
+      hasNextInPlayingCourse || nextCourseForPlaying ? () => void playNextTrack() : null,
+    );
   }, [
-    activeItem,
-    courseDetail,
+    playingTrack,
     playbackRate,
     seekBy,
-    activeIndex,
-    hasNextPart,
-    playPrevPart,
-    playNextPart,
+    playingIndex,
+    hasNextInPlayingCourse,
+    nextCourseForPlaying,
+    playPrevTrack,
+    playNextTrack,
   ]);
 
-  const completedCount = useMemo(
-    () => flatParts.filter((item) => completedIds[item.part.id]).length,
-    [flatParts, completedIds],
-  );
-  const progressPct = flatParts.length > 0 ? Math.round((completedCount / flatParts.length) * 100) : 0;
+  const completedCount = useMemo(() => {
+    if (!courseDetail) return 0;
+    return viewingFlatParts.filter((item) =>
+      completedIds[makePartKey(courseDetail.id, item.part.id)],
+    ).length;
+  }, [courseDetail, viewingFlatParts, completedIds]);
+
+  const progressPct =
+    viewingFlatParts.length > 0 ? Math.round((completedCount / viewingFlatParts.length) * 100) : 0;
 
   return (
     <div className="app-shell">
@@ -346,7 +437,9 @@ export default function App() {
             <span>聴いてるだけで受かる！音声学習</span>
           </div>
           <h1 className="app-title">
-            {activeCategory ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}` : '読み込み中...'}
+            {activeCategory
+              ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}`
+              : '読み込み中...'}
           </h1>
           {manifest && (
             <>
@@ -360,7 +453,8 @@ export default function App() {
                     className={`course-tab ${cat.id === activeCategory?.id ? 'active' : ''}`}
                     onClick={() => {
                       setSelectedCategoryId(cat.id);
-                      const first = cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
+                      const first =
+                        cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
                       if (first) setSelectedCourseId(first.id);
                     }}
                   >
@@ -424,7 +518,7 @@ export default function App() {
               <p className="overview-desc">{activeSummary?.description}</p>
               <div className="progress-row">
                 <span>
-                  学習進捗: {completedCount} / {flatParts.length} パート完了
+                  学習進捗: {completedCount} / {viewingFlatParts.length} パート完了
                 </span>
                 <span>{progressPct}%</span>
               </div>
@@ -433,43 +527,50 @@ export default function App() {
               </div>
             </section>
 
-            {activeItem && activeItem.part.keyPoints && activeItem.part.keyPoints.length > 0 && (
-              <section className="keypoints-card">
-                <div
-                  className="keypoints-header"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setShowKeyPoints((v) => !v)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setShowKeyPoints((v) => !v);
-                  }}
-                >
-                  <div className="keypoints-title">
-                    <ListChecks size={16} />
-                    <span>再生中の要点：{activeItem.part.title}</span>
+            {playingTrack &&
+              playingTrack.part.keyPoints &&
+              playingTrack.part.keyPoints.length > 0 && (
+                <section className="keypoints-card">
+                  <div
+                    className="keypoints-header"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setShowKeyPoints((v) => !v)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') setShowKeyPoints((v) => !v);
+                    }}
+                  >
+                    <div className="keypoints-title">
+                      <ListChecks size={16} />
+                      <span>
+                        再生中の要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
+                      </span>
+                    </div>
+                    {showKeyPoints ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                   </div>
-                  {showKeyPoints ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                </div>
-                {showKeyPoints && (
-                  <ul className="keypoints-list">
-                    {activeItem.part.keyPoints.map((kp, idx) => (
-                      <li key={idx}>{kp}</li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )}
+                  {showKeyPoints && (
+                    <ul className="keypoints-list">
+                      {playingTrack.part.keyPoints.map((kp, idx) => (
+                        <li key={idx}>{kp}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
 
             {courseDetail.chapters.map((chapter) => {
-              const isExpanded = Boolean(expandedChapters[chapter.number]);
+              const chKey = makeChapterKey(courseDetail.id, chapter.number);
+              const isExpanded = expandedChapters[chKey] ?? chapter.number === 1;
               const totalSec = chapter.parts.reduce((sum, p) => sum + (p.durationSec || 0), 0);
-              const doneInChapter = chapter.parts.filter((p) => completedIds[p.id]).length;
+              const doneInChapter = chapter.parts.filter(
+                (p) => completedIds[makePartKey(courseDetail.id, p.id)],
+              ).length;
               const isChapterDone =
                 chapter.parts.length > 0 && doneInChapter === chapter.parts.length;
 
               return (
                 <section
-                  key={chapter.number}
+                  key={chKey}
                   className={`chapter-card ${chapter.comingSoon ? 'coming-soon' : ''}`}
                 >
                   <button
@@ -479,7 +580,7 @@ export default function App() {
                       if (chapter.comingSoon) return;
                       setExpandedChapters((prev) => ({
                         ...prev,
-                        [chapter.number]: !prev[chapter.number],
+                        [chKey]: !(prev[chKey] ?? chapter.number === 1),
                       }));
                     }}
                   >
@@ -490,7 +591,8 @@ export default function App() {
                           <span className="chapter-pill">順次追加予定</span>
                         ) : (
                           <span className={`chapter-pill ${isChapterDone ? 'done' : ''}`}>
-                            {doneInChapter}/{chapter.parts.length} ・ 約{Math.max(1, Math.round(totalSec / 60))}分
+                            {doneInChapter}/{chapter.parts.length} ・ 約
+                            {Math.max(1, Math.round(totalSec / 60))}分
                           </span>
                         )}
                       </div>
@@ -503,24 +605,31 @@ export default function App() {
                   {!chapter.comingSoon && isExpanded && (
                     <div className="part-list">
                       {chapter.parts.map((part) => {
-                        const isActive = part.id === activePartId;
-                        const isChecked = Boolean(completedIds[part.id]);
+                        const isActiveTrack =
+                          playingTrack?.course.id === courseDetail.id &&
+                          playingTrack?.part.id === part.id;
+                        const isChecked = Boolean(
+                          completedIds[makePartKey(courseDetail.id, part.id)],
+                        );
 
                         return (
-                          <div key={part.id} className={`part-row ${isActive ? 'active' : ''}`}>
+                          <div
+                            key={part.id}
+                            className={`part-row ${isActiveTrack ? 'active' : ''}`}
+                          >
                             <button
                               type="button"
                               className="part-play-btn"
                               onClick={() => {
-                                if (isActive) {
+                                if (isActiveTrack) {
                                   togglePlayPause();
                                 } else {
-                                  selectPart(part, chapter.number, true);
+                                  selectTrack(courseDetail, chapter, part, true);
                                 }
                               }}
                             >
                               <div className="part-icon">
-                                {isActive && isPlaying ? (
+                                {isActiveTrack && isPlaying ? (
                                   <Pause size={16} />
                                 ) : (
                                   <Play size={16} style={{ marginLeft: 2 }} />
@@ -554,7 +663,7 @@ export default function App() {
                               type="button"
                               className={`part-check-btn ${isChecked ? 'checked' : ''}`}
                               aria-label={isChecked ? '完了を解除' : '完了としてマーク'}
-                              onClick={() => toggleCompleted(part.id)}
+                              onClick={() => toggleCompleted(courseDetail.id, part.id)}
                             >
                               {isChecked ? <CheckCircle2 size={22} /> : <Circle size={22} />}
                             </button>
@@ -567,7 +676,8 @@ export default function App() {
               );
             })}
 
-            {(nextActiveCourse || (firstActiveCourse && firstActiveCourse.id !== selectedCourseId)) && (
+            {(nextActiveCourse ||
+              (firstActiveCourse && firstActiveCourse.id !== selectedCourseId)) && (
               <section className="next-unit-card">
                 {nextActiveCourse ? (
                   <button
@@ -628,28 +738,25 @@ export default function App() {
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onEnded={() => {
           setIsPlaying(false);
-          if (activeItem) {
-            setCompletedIds((prev) => ({ ...prev, [activeItem.part.id]: true }));
+          if (playingTrack) {
+            const key = makePartKey(playingTrack.course.id, playingTrack.part.id);
+            setCompletedIds((prev) => ({ ...prev, [key]: true }));
           }
-          if (autoNext) {
-            if (hasNextPart) {
-              playNextPart();
-            } else if (nextActiveCourse) {
-              shouldAutoPlayNextCourseRef.current = true;
-              setSelectedCourseId(nextActiveCourse.id);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
+          if (autoNext && (hasNextInPlayingCourse || nextCourseForPlaying)) {
+            void playNextTrack();
           }
         }}
       />
 
-      {activeItem && (
+      {playingTrack && (
         <footer className="player-dock">
           <div className="player-inner">
             <div className="player-top">
               <div className="player-now">
-                <div className="player-chapter-label">{activeItem.chapter.title}</div>
-                <div className="player-part-label">{activeItem.part.title}</div>
+                <div className="player-chapter-label">
+                  {playingTrack.course.shortTitle} ・ {playingTrack.chapter.title}
+                </div>
+                <div className="player-part-label">{playingTrack.part.title}</div>
               </div>
               <button
                 type="button"
@@ -666,8 +773,8 @@ export default function App() {
                 type="range"
                 className="seek-slider"
                 min={0}
-                max={duration || activeItem.part.durationSec || 100}
-                value={Math.min(currentTime, duration || activeItem.part.durationSec || 100)}
+                max={duration || playingTrack.part.durationSec || 100}
+                value={Math.min(currentTime, duration || playingTrack.part.durationSec || 100)}
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   setCurrentTime(val);
@@ -678,7 +785,7 @@ export default function App() {
                 aria-label="再生位置"
               />
               <span className="time-text right">
-                {formatTime(duration || activeItem.part.durationSec)}
+                {formatTime(duration || playingTrack.part.durationSec)}
               </span>
             </div>
 
@@ -748,8 +855,8 @@ export default function App() {
                 type="button"
                 className="ctrl-btn"
                 aria-label="次のパートへ"
-                disabled={!hasNextPart}
-                onClick={playNextPart}
+                disabled={!hasNextInPlayingCourse && !nextCourseForPlaying}
+                onClick={() => void playNextTrack()}
               >
                 <SkipForward size={20} />
               </button>
