@@ -63,7 +63,8 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 │   │   └── sonpo-glossary/
 │   ├── apple-touch-icon.png    # iOS ホーム画面アイコン (180x180)
 │   ├── favicon.png             # ファビコン (64x64)
-│   ├── logo.png                # ヘッダー用透過ロゴ (256x256)
+│   ├── logo-banner.png         # ヘッダー用バナー透過ロゴ
+│   ├── logo.png                # アプリアイコン用透過マーク (256x256)
 │   ├── pwa-192x192.png         # PWA アイコン (192x192)
 │   └── pwa-512x512.png         # PWA アイコン (512x512 / maskable)
 ├── scripts/

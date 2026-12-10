@@ -245,6 +245,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
       'manifest.webmanifest',
       'sw.js',
       'logo.png',
+      'logo-banner.png',
       'favicon.png',
       'apple-touch-icon.png',
       'pwa-192x192.png',
