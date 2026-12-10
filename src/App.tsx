@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -12,6 +13,7 @@ import {
   Play,
   RotateCcw,
   RotateCw,
+  Settings,
   SkipForward,
 } from 'lucide-react';
 import {
@@ -19,6 +21,7 @@ import {
   makeChapterKey,
   makePartKey,
   SPEED_OPTIONS,
+  type ThemeColor,
   usePlayerStore,
 } from './store/usePlayerStore';
 
@@ -29,8 +32,87 @@ function formatTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
+interface ThemeStyle {
+  label: string;
+  swatchClass: string;
+  headerBg: string;
+  tabActiveText: string;
+  examText: string;
+  progressFill: string;
+  keyPointsBorder: string;
+  keyPointsTitle: string;
+  activeRowBg: string;
+  activeIconBg: string;
+  idleIconText: string;
+  nextUnitCard: string;
+  autoNextOn: string;
+  seekAccent: string;
+  speedActive: string;
+  playMainBtn: string;
+}
+
+const THEME_OPTIONS: ThemeColor[] = ['blue', 'green', 'pink'];
+
+const THEME_STYLES: Record<ThemeColor, ThemeStyle> = {
+  blue: {
+    label: 'ブルー（標準）',
+    swatchClass: 'bg-blue-600',
+    headerBg: 'bg-gradient-to-br from-blue-900 to-blue-600',
+    tabActiveText: 'text-blue-900',
+    examText: 'text-blue-600',
+    progressFill: 'bg-gradient-to-r from-blue-600 to-emerald-500',
+    keyPointsBorder: 'border-blue-200',
+    keyPointsTitle: 'text-blue-700',
+    activeRowBg: 'bg-blue-50',
+    activeIconBg: 'bg-blue-600 border-blue-600 text-white',
+    idleIconText: 'text-blue-600',
+    nextUnitCard: 'border-blue-200 bg-gradient-to-br from-blue-50 to-white text-blue-700',
+    autoNextOn: 'bg-blue-50 text-blue-700 border-blue-300',
+    seekAccent: 'accent-blue-600',
+    speedActive: 'bg-blue-50 text-blue-700',
+    playMainBtn: 'bg-blue-600 shadow-blue-600/35',
+  },
+  green: {
+    label: 'グリーン',
+    swatchClass: 'bg-emerald-600',
+    headerBg: 'bg-gradient-to-br from-emerald-900 to-teal-600',
+    tabActiveText: 'text-emerald-900',
+    examText: 'text-emerald-600',
+    progressFill: 'bg-gradient-to-r from-emerald-600 to-teal-400',
+    keyPointsBorder: 'border-emerald-200',
+    keyPointsTitle: 'text-emerald-700',
+    activeRowBg: 'bg-emerald-50',
+    activeIconBg: 'bg-emerald-600 border-emerald-600 text-white',
+    idleIconText: 'text-emerald-600',
+    nextUnitCard: 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white text-emerald-700',
+    autoNextOn: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+    seekAccent: 'accent-emerald-600',
+    speedActive: 'bg-emerald-50 text-emerald-700',
+    playMainBtn: 'bg-emerald-600 shadow-emerald-600/35',
+  },
+  pink: {
+    label: 'ピンク',
+    swatchClass: 'bg-pink-500',
+    headerBg: 'bg-gradient-to-br from-pink-700 to-rose-500',
+    tabActiveText: 'text-pink-900',
+    examText: 'text-pink-600',
+    progressFill: 'bg-gradient-to-r from-pink-500 to-rose-400',
+    keyPointsBorder: 'border-pink-200',
+    keyPointsTitle: 'text-pink-700',
+    activeRowBg: 'bg-pink-50',
+    activeIconBg: 'bg-pink-500 border-pink-500 text-white',
+    idleIconText: 'text-pink-500',
+    nextUnitCard: 'border-pink-200 bg-gradient-to-br from-pink-50 to-white text-pink-700',
+    autoNextOn: 'bg-pink-50 text-pink-700 border-pink-300',
+    seekAccent: 'accent-pink-500',
+    speedActive: 'bg-pink-50 text-pink-700',
+    playMainBtn: 'bg-pink-500 shadow-pink-500/35',
+  },
+};
+
 export default function App() {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
 
   const manifest = usePlayerStore((s) => s.manifest);
   const selectedCategoryId = usePlayerStore((s) => s.selectedCategoryId);
@@ -44,6 +126,7 @@ export default function App() {
   const currentTime = usePlayerStore((s) => s.currentTime);
   const duration = usePlayerStore((s) => s.duration);
   const playbackRate = usePlayerStore((s) => s.playbackRate);
+  const themeColor = usePlayerStore((s) => s.themeColor);
   const autoNext = usePlayerStore((s) => s.autoNext);
   const completedIds = usePlayerStore((s) => s.completedIds);
   const expandedChapters = usePlayerStore((s) => s.expandedChapters);
@@ -57,10 +140,13 @@ export default function App() {
   const seekBy = usePlayerStore((s) => s.seekBy);
   const playNextTrack = usePlayerStore((s) => s.playNextTrack);
   const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
+  const setThemeColor = usePlayerStore((s) => s.setThemeColor);
   const toggleAutoNext = usePlayerStore((s) => s.toggleAutoNext);
   const toggleCompleted = usePlayerStore((s) => s.toggleCompleted);
   const toggleChapter = usePlayerStore((s) => s.toggleChapter);
   const toggleKeyPoints = usePlayerStore((s) => s.toggleKeyPoints);
+
+  const theme = THEME_STYLES[themeColor] ?? THEME_STYLES.blue;
 
   const activeCategory = useMemo(() => {
     if (!manifest) return null;
@@ -116,18 +202,72 @@ export default function App() {
     viewingFlatParts.length > 0 ? Math.round((completedCount / viewingFlatParts.length) * 100) : 0;
 
   return (
-    <div className="min-h-screen pb-44 bg-slate-100 text-slate-900">
-      <header className="bg-gradient-to-br from-blue-900 to-blue-600 text-white px-4 pt-5 pb-5">
+    <div className="min-h-screen pb-44 bg-slate-100 text-slate-900" data-theme={themeColor}>
+      <header className={`${theme.headerBg} text-white px-4 pt-5 pb-5 transition-colors`}>
         <div className="max-w-2xl mx-auto">
-          <div className="flex items-center gap-2 text-xs font-semibold opacity-90 mb-1.5">
-            <Headphones size={16} />
-            <span>聴いてるだけで受かる！音声学習</span>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold opacity-90 mb-1.5">
+                <Headphones size={16} />
+                <span>聴いてるだけで受かる！音声学習</span>
+              </div>
+              <h1 className="text-xl font-extrabold tracking-tight mb-3.5">
+                {activeCategory
+                  ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}`
+                  : '読み込み中...'}
+              </h1>
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                className="settings-btn p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
+                aria-label="設定"
+                aria-expanded={showSettingsMenu}
+                onClick={() => setShowSettingsMenu((v) => !v)}
+              >
+                <Settings size={20} />
+              </button>
+
+              {showSettingsMenu && (
+                <div
+                  className="settings-menu absolute right-0 mt-2 w-48 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
+                  role="menu"
+                  aria-label="テーマ設定"
+                >
+                  <div className="px-2.5 py-1.5 text-[11px] font-bold text-slate-500">
+                    カラーテーマ
+                  </div>
+                  {THEME_OPTIONS.map((opt) => {
+                    const optStyle = THEME_STYLES[opt];
+                    const selected = opt === themeColor;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        className={`theme-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                          selected ? 'bg-slate-100 text-slate-900' : 'hover:bg-slate-50 text-slate-700'
+                        }`}
+                        onClick={() => {
+                          setThemeColor(opt);
+                          setShowSettingsMenu(false);
+                        }}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className={`w-3.5 h-3.5 rounded-full ${optStyle.swatchClass}`} />
+                          <span>{optStyle.label}</span>
+                        </span>
+                        {selected && <Check size={14} className="text-slate-700" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-          <h1 className="text-xl font-extrabold tracking-tight mb-3.5">
-            {activeCategory
-              ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}`
-              : '読み込み中...'}
-          </h1>
+
           {manifest && (
             <>
               <div
@@ -145,7 +285,7 @@ export default function App() {
                       aria-selected={isActive}
                       className={`course-tab shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
                         isActive
-                          ? 'active bg-white text-blue-900 border-white'
+                          ? `active bg-white ${theme.tabActiveText} border-white`
                           : 'bg-white/15 text-white border-white/35 hover:bg-white/25'
                       }`}
                       onClick={() => void selectCategory(cat.id)}
@@ -178,7 +318,7 @@ export default function App() {
                         aria-selected={isActive}
                         className={`unit-tab shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold border cursor-pointer transition-colors ${
                           isActive
-                            ? 'active bg-white/95 text-blue-900 border-white'
+                            ? `active bg-white/95 ${theme.tabActiveText} border-white`
                             : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
                         } ${isSoon ? 'opacity-70' : ''}`}
                         onClick={() => void selectCourse(course.id)}
@@ -223,7 +363,7 @@ export default function App() {
               <div className="mb-2">
                 <h2 className="text-base font-bold leading-snug">{courseDetail.title}</h2>
                 {courseDetail.examInfo && (
-                  <div className="text-xs text-blue-600 font-semibold mt-0.5">
+                  <div className={`text-xs ${theme.examText} font-semibold mt-0.5`}>
                     {courseDetail.examInfo}
                   </div>
                 )}
@@ -239,7 +379,7 @@ export default function App() {
               </div>
               <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-300"
+                  className={`h-full ${theme.progressFill} rounded-full transition-all duration-300`}
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -248,7 +388,7 @@ export default function App() {
             {playingTrack &&
               playingTrack.part.keyPoints &&
               playingTrack.part.keyPoints.length > 0 && (
-                <section className="bg-white border border-blue-200 rounded-2xl px-4 py-3.5 shadow-xs">
+                <section className={`bg-white border ${theme.keyPointsBorder} rounded-2xl px-4 py-3.5 shadow-xs`}>
                   <div
                     className="flex justify-between items-center gap-2 cursor-pointer select-none"
                     role="button"
@@ -258,7 +398,7 @@ export default function App() {
                       if (e.key === 'Enter' || e.key === ' ') toggleKeyPoints();
                     }}
                   >
-                    <div className="keypoints-title flex items-center gap-1.5 text-xs font-bold text-blue-700">
+                    <div className={`keypoints-title flex items-center gap-1.5 text-xs font-bold ${theme.keyPointsTitle}`}>
                       <ListChecks size={16} className="shrink-0" />
                       <span>
                         再生中の要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
@@ -350,7 +490,7 @@ export default function App() {
                           <div
                             key={part.id}
                             className={`part-row flex items-center gap-2.5 px-4 py-3 transition-colors ${
-                              isActiveTrack ? 'active bg-blue-50' : 'hover:bg-slate-50/60'
+                              isActiveTrack ? `active ${theme.activeRowBg}` : 'hover:bg-slate-50/60'
                             }`}
                           >
                             <button
@@ -367,8 +507,8 @@ export default function App() {
                               <div
                                 className={`w-9 h-9 rounded-full grid place-items-center shrink-0 border ${
                                   isActiveTrack
-                                    ? 'bg-blue-600 border-blue-600 text-white'
-                                    : 'bg-slate-50 border-slate-200 text-blue-600'
+                                    ? theme.activeIconBg
+                                    : `bg-slate-50 border-slate-200 ${theme.idleIconText}`
                                 }`}
                               >
                                 {isActiveTrack && isPlaying ? (
@@ -427,7 +567,7 @@ export default function App() {
                 {nextActiveCourse ? (
                   <button
                     type="button"
-                    className="next-unit-btn w-full border border-blue-200 bg-gradient-to-br from-blue-50 to-white text-blue-700 rounded-2xl px-4 py-4 flex items-center justify-between gap-3 cursor-pointer text-left shadow-xs active:scale-[0.99] transition-transform"
+                    className={`next-unit-btn w-full border ${theme.nextUnitCard} rounded-2xl px-4 py-4 flex items-center justify-between gap-3 cursor-pointer text-left shadow-xs active:scale-[0.99] transition-transform`}
                     onClick={() => {
                       void selectCourse(nextActiveCourse.id);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -483,7 +623,7 @@ export default function App() {
                 type="button"
                 className={`autonext-btn text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
                   autoNext
-                    ? 'bg-blue-50 text-blue-700 border-blue-300'
+                    ? theme.autoNextOn
                     : 'bg-slate-50 text-slate-500 border-slate-200'
                 }`}
                 onClick={toggleAutoNext}
@@ -498,7 +638,7 @@ export default function App() {
               </span>
               <input
                 type="range"
-                className="flex-1 h-1.5 accent-blue-600 cursor-pointer"
+                className={`flex-1 h-1.5 ${theme.seekAccent} cursor-pointer`}
                 min={0}
                 max={duration || playingTrack.part.durationSec || 100}
                 value={Math.min(currentTime, duration || playingTrack.part.durationSec || 100)}
@@ -524,7 +664,7 @@ export default function App() {
                         role="menuitem"
                         className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold text-left whitespace-nowrap cursor-pointer ${
                           spd === playbackRate
-                            ? 'bg-blue-50 text-blue-700'
+                            ? theme.speedActive
                             : 'text-slate-800 hover:bg-slate-50'
                         }`}
                         onClick={() => {
@@ -558,7 +698,7 @@ export default function App() {
 
                 <button
                   type="button"
-                  className="w-12 h-12 rounded-full bg-blue-600 text-white grid place-items-center cursor-pointer shadow-md shadow-blue-600/35 active:scale-95 transition-transform"
+                  className={`w-12 h-12 rounded-full ${theme.playMainBtn} text-white grid place-items-center cursor-pointer shadow-md active:scale-95 transition-transform`}
                   aria-label={isPlaying ? '一時停止' : '再生'}
                   onClick={togglePlayPause}
                 >

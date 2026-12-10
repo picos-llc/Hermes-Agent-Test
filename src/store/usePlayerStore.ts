@@ -4,6 +4,7 @@ import type { ChapterItem, CourseDetail, CoursesManifest, PartItem } from '../ty
 
 export const SPEED_OPTIONS = [0.8, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
 export const DEFAULT_SPEED = 1.15;
+export type ThemeColor = 'blue' | 'green' | 'pink';
 
 export function makePartKey(courseId: string, partId: string): string {
   return `${courseId}:${partId}`;
@@ -34,6 +35,7 @@ interface PlayerState {
   duration: number;
 
   playbackRate: number;
+  themeColor: ThemeColor;
   autoNext: boolean;
   completedIds: Record<string, boolean>;
   expandedChapters: Record<string, boolean>;
@@ -54,6 +56,7 @@ interface PlayerState {
   playNextTrack: () => Promise<void>;
   playPrevTrack: () => void;
   setPlaybackRate: (rate: number) => void;
+  setThemeColor: (theme: ThemeColor) => void;
   toggleAutoNext: () => void;
   toggleCompleted: (courseId: string, partId: string) => void;
   toggleChapter: (courseId: string, chapterNumber: number) => void;
@@ -177,6 +180,7 @@ export const usePlayerStore = create<PlayerState>()(
       duration: 0,
 
       playbackRate: DEFAULT_SPEED,
+      themeColor: 'blue',
       autoNext: true,
       completedIds: {},
       expandedChapters: {},
@@ -391,6 +395,8 @@ export const usePlayerStore = create<PlayerState>()(
         getAudio().playbackRate = rate;
       },
 
+      setThemeColor: (themeColor) => set({ themeColor }),
+
       toggleAutoNext: () => set((s) => ({ autoNext: !s.autoNext })),
 
       toggleCompleted: (courseId, partId) => {
@@ -419,6 +425,7 @@ export const usePlayerStore = create<PlayerState>()(
         selectedCourseId: state.selectedCourseId,
         lastPartId: state.lastPartId,
         playbackRate: state.playbackRate,
+        themeColor: state.themeColor,
         autoNext: state.autoNext,
         completedIds: state.completedIds,
       }),

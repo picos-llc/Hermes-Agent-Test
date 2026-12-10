@@ -185,4 +185,26 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     expect(errors).toEqual([]);
   });
+
+  test('QA-08: 試験対策バッジ非表示と設定歯車からのカラーテーマ切替・永続化', async ({
+    page,
+  }) => {
+    const errors = await attachErrorCollectors(page);
+
+    await expect(page.locator('header')).not.toContainText('12/14 試験対策');
+    await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'blue');
+
+    await page.locator('.settings-btn').click();
+    await page.locator('.theme-option', { hasText: 'ピンク' }).click();
+    await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'pink');
+
+    await page.reload();
+    await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'pink');
+
+    await page.locator('.settings-btn').click();
+    await page.locator('.theme-option', { hasText: 'グリーン' }).click();
+    await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'green');
+
+    expect(errors).toEqual([]);
+  });
 });
