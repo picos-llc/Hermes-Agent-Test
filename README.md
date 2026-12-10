@@ -1,4 +1,4 @@
-# 聴いてるだけで受かる！音声学習プラットフォーム (`Hermes-Agent-Test`)
+# 聴くだけ合格！音声学習プラットフォーム (`Hermes-Agent-Test`)
 
 資格試験の学習内容を「ながら聴き」でインプットできる、スマホ最適化の静的 Web オーディオプレイヤーです。
 GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と音声ファイルの追加だけで拡張できる 2層ナビゲーション設計になっています。
@@ -34,7 +34,7 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 
 ## 技術スタック
 
-- **フロントエンド**: Vite + React + TypeScript + Zustand (`persist`) + Tailwind CSS (`@tailwindcss/vite`) + `lucide-react`
+- **フロントエンド**: Vite + React + TypeScript + Zustand (`persist`) + Tailwind CSS (`@tailwindcss/vite`) + `lucide-react` + `vite-plugin-pwa`
 - **品質管理**: Biome（lint / format）+ Playwright E2E + Git hooks（`pre-commit` / `pre-push`）
 - **音声生成**: `edge-tts`（`ja-JP-NanamiNeural`）+ `ffprobe`（再生時間自動計測）
 - **ホスティング**: GitHub Pages（`main` ブランチの `/docs` ディレクトリを配信）
@@ -45,14 +45,15 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 
 ```text
 .
-├── design/
-│   ├── architecture.md         # 全体設計書
-│   └── qa-plan.md              # QA テスト計画書
 ├── .githooks/
 │   ├── pre-commit              # commit 前にステージ済みファイルを Biome check
 │   └── pre-push                # push 前に Biome check & ビルド & E2E テストを実行
+├── design/
+│   ├── architecture.md         # 全体設計書
+│   └── qa-plan.md              # QA テスト計画書
 ├── docs/                       # Vite 本番ビルド出力（GitHub Pages 配信元）
 ├── public/
+│   ├── audio/                  # 単元ごとの MP3 音声ファイル群
 │   ├── data/
 │   │   ├── courses.json        # 2層コース一覧マニフェスト
 │   │   ├── sonpo-kiso/
@@ -60,18 +61,29 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 │   │   ├── sonpo-fire/
 │   │   ├── sonpo-injury/
 │   │   └── sonpo-glossary/
-│   └── audio/                  # 単元ごとの MP3 音声ファイル群
+│   ├── apple-touch-icon.png    # iOS ホーム画面アイコン (180x180)
+│   ├── favicon.png             # ファビコン (64x64)
+│   ├── logo.png                # ヘッダー用透過ロゴ (256x256)
+│   ├── pwa-192x192.png         # PWA アイコン (192x192)
+│   └── pwa-512x512.png         # PWA アイコン (512x512 / maskable)
 ├── scripts/
 │   └── generate_tts.py         # Edge TTS 一括音声生成スクリプト
 ├── src/
-│   ├── App.tsx                 # プレイヤー UI・再生制御・進捗管理
+│   ├── store/
+│   │   └── usePlayerStore.ts   # Zustand 状態管理・Audio 制御・localStorage 永続化
+│   ├── App.tsx                 # プレイヤー UI・テーマ切替・2層ナビゲーション
 │   ├── index.css               # Tailwind CSS エントリ
 │   ├── main.tsx
-│   └── types.ts
+│   ├── types.ts
+│   └── vite-env.d.ts
+├── tests/
+│   └── e2e.spec.ts             # Playwright E2E テスト（QA-01〜QA-10）
+├── biome.json                  # Biome lint / format 設定
 ├── index.html
 ├── package.json
+├── playwright.config.ts        # Playwright 設定（モバイル 390x844）
 ├── tsconfig.json
-└── vite.config.ts              # base: '/Hermes-Agent-Test/', outDir: 'docs'
+└── vite.config.ts              # base, outDir: 'docs', VitePWA 設定
 ```
 
 ---
