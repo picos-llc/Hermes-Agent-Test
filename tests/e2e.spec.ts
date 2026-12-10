@@ -1,0 +1,188 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function attachErrorCollectors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => {
+    errors.push(`pageerror: ${err.message}`);
+  });
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      errors.push(`console.error: ${msg.text()}`);
+    }
+  });
+  return errors;
+}
+
+test.describe('聴いてるだけで受かる！音声学習プラットフォーム QA', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('./');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(page.locator('h1')).toContainText('損保一般試験 / 基礎単位');
+  });
+
+  test('QA-01: 2層ナビゲーションと全5区分・23章・92パート表示（順次追加予定なし）', async ({
+    page,
+  }) => {
+    const errors = await attachErrorCollectors(page);
+
+    const categoryTabs = page.locator('.course-tab');
+    await expect(categoryTabs).toHaveCount(1);
+    await expect(categoryTabs.first()).toContainText('損保一般試験');
+
+    const unitTabs = page.locator('.unit-tab');
+    await expect(unitTabs).toHaveCount(5);
+
+    const expectedUnits = [
+      { label: '基礎単位', chapters: 7, parts: 28 },
+      { label: '自動車保険', chapters: 4, parts: 16 },
+      { label: '火災保険', chapters: 4, parts: 16 },
+      { label: '傷害・疾病保険', chapters: 4, parts: 16 },
+      { label: '重要用語チェック', chapters: 4, parts: 16 },
+    ];
+
+    for (const unit of expectedUnits) {
+      await page.locator('.unit-tab', { hasText: unit.label }).click();
+      await expect(page.locator('h1')).toContainText(`損保一般試験 / ${unit.label}`);
+      await expect(page.locator('body')).not.toContainText('準備中');
+      await expect(page.locator('body')).not.toContainText('順次追加予定');
+
+      const chapterHeaders = page.locator('.chapter-header');
+      await expect(chapterHeaders).toHaveCount(unit.chapters);
+
+      // Expand chapters 2..N (chapter 1 is expanded by default)
+      for (let i = 1; i < unit.chapters; i++) {
+        await chapterHeaders.nth(i).click();
+      }
+      await expect(page.locator('.part-row')).toHaveCount(unit.parts);
+    }
+
+    expect(errors).toEqual([]);
+  });
+
+  test('QA-02: 全5区分の JSON と全92個の音声 MP3 が HTTP 200 で配信される', async ({
+    page,
+    request,
+  }) => {
+    const baseUrl = page.url();
+    const coursesRes = await request.get(new URL('data/courses.json', baseUrl).toString());
+    expect(coursesRes.status()).toBe(200);
+    const manifest = await coursesRes.json();
+
+    let totalAudioCount = 0;
+    for (const cat of manifest.categories) {
+      for (const course of cat.courses) {
+        const courseUrl = new URL(course.dataPath, baseUrl).toString();
+        const courseRes = await request.get(courseUrl);
+        expect(courseRes.status(), `Failed to fetch ${course.dataPath}`).toBe(200);
+        const detail = await courseRes.json();
+
+        for (const chapter of detail.chapters) {
+          for (const part of chapter.parts) {
+            const audioUrl = new URL(part.audioPath, baseUrl).toString();
+            const headRes = await request.head(audioUrl);
+            expect(headRes.status(), `Audio missing: ${part.audioPath}`).toBe(200);
+            totalAudioCount += 1;
+          }
+        }
+      }
+    }
+
+    expect(totalAudioCount).toBe(92);
+  });
+
+  test('QA-03: デフォルト速度 1.15x・速度変更・Zustand persist リロード復元', async ({
+    page,
+  }) => {
+    const errors = await attachErrorCollectors(page);
+    const speedBtn = page.locator('.speed-btn');
+
+    await expect(speedBtn).toHaveText('1.15x');
+    await speedBtn.click();
+    await page.locator('[role="menuitem"]', { hasText: '1.5x' }).click();
+    await expect(speedBtn).toHaveText('1.5x');
+
+    const stored = await page.evaluate(() => localStorage.getItem('listening-pass-storage'));
+    expect(stored).toBeTruthy();
+    expect(JSON.parse(stored!).state.playbackRate).toBe(1.5);
+
+    await page.reload();
+    await expect(page.locator('.speed-btn')).toHaveText('1.5x');
+    expect(errors).toEqual([]);
+  });
+
+  test('QA-04 & QA-05: 単元切替時の再生状態分離・複合キー進捗・同一パートID間の音源切替', async ({
+    page,
+  }) => {
+    const errors = await attachErrorCollectors(page);
+
+    // 基礎単位の 1-1 を完了チェック
+    await page.locator('.part-check-btn').first().click();
+    await expect(page.locator('.progress-row')).toContainText('1 / 28 パート完了');
+
+    // 基礎単位がプレイヤーにセットされている状態で自動車保険タブへ切り替え
+    await page.locator('.unit-tab', { hasText: '自動車保険' }).click();
+    await expect(page.locator('h1')).toContainText('損保一般試験 / 自動車保険');
+
+    // QA-04: プレイヤーと要点は基礎単位のまま維持され、自動車保険リストはアクティブにならない
+    await expect(page.locator('.player-chapter-label')).toContainText('基礎単位');
+    await expect(page.locator('.keypoints-title')).toContainText('基礎単位');
+    await expect(page.locator('.part-row.active')).toHaveCount(0);
+
+    // QA-05: 自動車保険の進捗は 0/16 のまま（ch01_p01 の完了が波及しない）
+    await expect(page.locator('.progress-row')).toContainText('0 / 16 パート完了');
+
+    // 自動車保険の 1-1 (同じ part.id = ch01_p01) をクリックして再生コンテキストを切り替え
+    await page.locator('.part-play-btn').first().click();
+    await expect(page.locator('.player-chapter-label')).toContainText('自動車保険');
+    await expect(page.locator('.keypoints-title')).toContainText('自動車保険');
+    await expect(page.locator('.part-row.active')).toHaveCount(1);
+
+    // リロード後も進捗が独立して復元される
+    await page.reload();
+    await expect(page.locator('.progress-row')).toContainText('0 / 16 パート完了');
+    await page.locator('.unit-tab', { hasText: '基礎単位' }).click();
+    await expect(page.locator('.progress-row')).toContainText('1 / 28 パート完了');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('QA-06: 単元末尾の次単元ナビゲーション（次へ・最初へ戻る）', async ({ page }) => {
+    const errors = await attachErrorCollectors(page);
+
+    const nextBtn = page.locator('.next-unit-btn');
+    await expect(nextBtn).toContainText('自動車保険');
+    await nextBtn.click();
+    await expect(page.locator('h1')).toContainText('損保一般試験 / 自動車保険');
+
+    // 最終区分（重要用語チェック）末尾で最初の単元へ戻るが表示される
+    await page.locator('.unit-tab', { hasText: '重要用語チェック' }).click();
+    await expect(page.locator('h1')).toContainText('損保一般試験 / 重要用語チェック');
+    await expect(nextBtn).toContainText('基礎単位');
+    await nextBtn.click();
+    await expect(page.locator('h1')).toContainText('損保一般試験 / 基礎単位');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('QA-07: 連続再生トグル永続化と要点カード開閉', async ({ page }) => {
+    const errors = await attachErrorCollectors(page);
+
+    const autoNextBtn = page.locator('.autonext-btn');
+    await expect(autoNextBtn).toContainText('連続再生: ON');
+    await autoNextBtn.click();
+    await expect(autoNextBtn).toContainText('連続再生: OFF');
+
+    await page.reload();
+    await expect(page.locator('.autonext-btn')).toContainText('連続再生: OFF');
+
+    const keyPointsList = page.locator('.keypoints-list');
+    await expect(keyPointsList).toBeVisible();
+    await page.locator('.keypoints-title').click();
+    await expect(keyPointsList).toBeHidden();
+    await page.locator('.keypoints-title').click();
+    await expect(keyPointsList).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+});

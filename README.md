@@ -42,7 +42,10 @@ GitHub Pages 上でそのまま動作し、複数の資格・単元を JSON と�
 ```text
 .
 ├── design/
-│   └── architecture.md         # 全体設計書
+│   ├── architecture.md         # 全体設計書
+│   └── qa-plan.md              # QA テスト計画書
+├── .githooks/
+│   └── pre-push                # push 前にビルド & E2E テストを実行
 ├── docs/                       # Vite 本番ビルド出力（GitHub Pages 配信元）
 ├── public/
 │   ├── data/
@@ -82,7 +85,13 @@ npm run build
 
 # プレビュー確認
 npm run preview
+
+# Playwright E2E テスト実行（QA 計画書: design/qa-plan.md）
+npm run test:e2e
 ```
+
+### Git pre-push hook
+`npm install` 時（`prepare` スクリプト）に `git config core.hooksPath .githooks` が設定され、`git push` 前に自動で `npm run build && npm run test:e2e` が実行されます。テストが通らない場合は push が中断されます。
 
 ### 音声の一括生成（Edge TTS）
 ```bash
