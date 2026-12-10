@@ -184,7 +184,7 @@ export const usePlayerStore = create<PlayerState>()(
       autoNext: true,
       completedIds: {},
       expandedChapters: {},
-      showKeyPoints: true,
+      showKeyPoints: false,
 
       init: async () => {
         if (initialized) return;

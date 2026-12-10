@@ -385,41 +385,6 @@ export default function App() {
               </div>
             </section>
 
-            {playingTrack &&
-              playingTrack.part.keyPoints &&
-              playingTrack.part.keyPoints.length > 0 && (
-                <section className={`bg-white border ${theme.keyPointsBorder} rounded-2xl px-4 py-3.5 shadow-xs`}>
-                  <div
-                    className="flex justify-between items-center gap-2 cursor-pointer select-none"
-                    role="button"
-                    tabIndex={0}
-                    onClick={toggleKeyPoints}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') toggleKeyPoints();
-                    }}
-                  >
-                    <div className={`keypoints-title flex items-center gap-1.5 text-sm font-bold ${theme.keyPointsTitle}`}>
-                      <ListChecks size={18} className="shrink-0" />
-                      <span>
-                        再生中の要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
-                      </span>
-                    </div>
-                    {showKeyPoints ? (
-                      <ChevronUp size={18} className="text-slate-500 shrink-0" />
-                    ) : (
-                      <ChevronDown size={18} className="text-slate-500 shrink-0" />
-                    )}
-                  </div>
-                  {showKeyPoints && (
-                    <ul className="keypoints-list mt-2.5 pl-5 list-disc text-sm text-slate-700 space-y-1.5 leading-relaxed">
-                      {playingTrack.part.keyPoints.map((kp, idx) => (
-                        <li key={idx}>{kp}</li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              )}
-
             {courseDetail.chapters.map((chapter) => {
               const chKey = makeChapterKey(courseDetail.id, chapter.number);
               const isExpanded = expandedChapters[chKey] ?? chapter.number === 1;
@@ -610,15 +575,61 @@ export default function App() {
       {playingTrack && (
         <footer className="fixed inset-x-0 bottom-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.12)] px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] z-50">
           <div className="max-w-2xl mx-auto">
-            <div className="flex justify-between items-center gap-2.5 mb-1.5">
-              <div className="min-w-0 flex-1">
-                <div className="player-chapter-label text-xs text-slate-500 truncate">
-                  {playingTrack.course.shortTitle} ・ {playingTrack.chapter.title}
+            {showKeyPoints &&
+              playingTrack.part.keyPoints &&
+              playingTrack.part.keyPoints.length > 0 && (
+                <div className={`keypoints-panel mb-2.5 bg-slate-50 border ${theme.keyPointsBorder} rounded-xl px-3.5 py-2.5`}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className={`keypoints-title flex items-center gap-1.5 text-sm font-bold ${theme.keyPointsTitle} min-w-0`}>
+                      <ListChecks size={17} className="shrink-0" />
+                      <span className="truncate">
+                        要点（{playingTrack.course.shortTitle}）：{playingTrack.part.title}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="p-1 rounded-lg text-slate-500 hover:bg-slate-200/60 cursor-pointer shrink-0"
+                      onClick={toggleKeyPoints}
+                      aria-label="要点を閉じる"
+                    >
+                      <ChevronDown size={18} />
+                    </button>
+                  </div>
+                  <ul className="keypoints-list pl-5 list-disc text-sm text-slate-700 space-y-1 leading-relaxed max-h-40 overflow-y-auto pr-1">
+                    {playingTrack.part.keyPoints.map((kp, idx) => (
+                      <li key={idx}>{kp}</li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="text-sm font-bold text-slate-900 truncate">
-                  {playingTrack.part.title}
-                </div>
+              )}
+
+            <div className="min-w-0 mb-2">
+              <div className="player-chapter-label text-xs text-slate-500 truncate">
+                {playingTrack.course.shortTitle} ・ {playingTrack.chapter.title}
               </div>
+              <div className="text-sm font-bold text-slate-900 truncate">
+                {playingTrack.part.title}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 mb-2">
+              {playingTrack.part.keyPoints && playingTrack.part.keyPoints.length > 0 && (
+                <button
+                  type="button"
+                  aria-expanded={showKeyPoints}
+                  className={`keypoints-toggle-btn inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
+                    showKeyPoints
+                      ? theme.autoNextOn
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                  onClick={toggleKeyPoints}
+                >
+                  <ListChecks size={14} className="shrink-0" />
+                  <span>
+                    {showKeyPoints ? '要点を閉じる' : `要点 (${playingTrack.part.keyPoints.length})`}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 className={`autonext-btn text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap cursor-pointer transition-colors ${
