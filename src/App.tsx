@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -14,19 +14,13 @@ import {
   RotateCw,
   SkipForward,
 } from 'lucide-react';
-import type { ChapterItem, CourseDetail, CoursesManifest, PartItem } from './types';
-
-const SPEED_OPTIONS = [0.8, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
-const DEFAULT_SPEED = 1.15;
-
-const STORAGE_KEYS = {
-  speed: 'lp_playback_speed',
-  autoNext: 'lp_auto_next',
-  completed: 'lp_completed_parts',
-  lastCategory: 'lp_last_category_id',
-  lastCourse: 'lp_last_course_id',
-  lastPart: 'lp_last_part_id',
-};
+import {
+  DEFAULT_SPEED,
+  makeChapterKey,
+  makePartKey,
+  SPEED_OPTIONS,
+  usePlayerStore,
+} from './store/usePlayerStore';
 
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -35,119 +29,38 @@ function formatTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-function makePartKey(courseId: string, partId: string): string {
-  return `${courseId}:${partId}`;
-}
-
-function makeChapterKey(courseId: string, chapterNumber: number): string {
-  return `${courseId}:${chapterNumber}`;
-}
-
-interface FlatPart {
-  chapter: ChapterItem;
-  part: PartItem;
-}
-
-interface PlayingTrack {
-  course: CourseDetail;
-  chapter: ChapterItem;
-  part: PartItem;
-}
-
 export default function App() {
-  const baseUrl = import.meta.env.BASE_URL;
-
-  const [manifest, setManifest] = useState<CoursesManifest | null>(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
-    return localStorage.getItem(STORAGE_KEYS.lastCategory) || '';
-  });
-  const [selectedCourseId, setSelectedCourseId] = useState<string>(() => {
-    return localStorage.getItem(STORAGE_KEYS.lastCourse) || '';
-  });
-  const [courseDetail, setCourseDetail] = useState<CourseDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [playingTrack, setPlayingTrack] = useState<PlayingTrack | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-
-  const [playbackRate, setPlaybackRate] = useState<number>(() => {
-    const saved = Number(localStorage.getItem(STORAGE_KEYS.speed));
-    return SPEED_OPTIONS.includes(saved) ? saved : DEFAULT_SPEED;
-  });
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
-  const [autoNext, setAutoNext] = useState<boolean>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.autoNext);
-    return saved === null ? true : saved === 'true';
-  });
 
-  const [completedIds, setCompletedIds] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.completed);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw) as Record<string, boolean>;
-      const migrated: Record<string, boolean> = {};
-      for (const [key, val] of Object.entries(parsed)) {
-        if (!val) continue;
-        if (key.includes(':')) {
-          migrated[key] = true;
-        } else {
-          migrated[makePartKey('sonpo-kiso', key)] = true;
-        }
-      }
-      return migrated;
-    } catch {
-      return {};
-    }
-  });
+  const manifest = usePlayerStore((s) => s.manifest);
+  const selectedCategoryId = usePlayerStore((s) => s.selectedCategoryId);
+  const selectedCourseId = usePlayerStore((s) => s.selectedCourseId);
+  const courseDetail = usePlayerStore((s) => s.courseDetail);
+  const loading = usePlayerStore((s) => s.loading);
+  const error = usePlayerStore((s) => s.error);
 
-  const [expandedChapters, setExpandedChapters] = useState<Record<string, boolean>>({});
-  const [showKeyPoints, setShowKeyPoints] = useState(true);
+  const playingTrack = usePlayerStore((s) => s.playingTrack);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const currentTime = usePlayerStore((s) => s.currentTime);
+  const duration = usePlayerStore((s) => s.duration);
+  const playbackRate = usePlayerStore((s) => s.playbackRate);
+  const autoNext = usePlayerStore((s) => s.autoNext);
+  const completedIds = usePlayerStore((s) => s.completedIds);
+  const expandedChapters = usePlayerStore((s) => s.expandedChapters);
+  const showKeyPoints = usePlayerStore((s) => s.showKeyPoints);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const shouldAutoPlayRef = useRef(false);
-  const courseCacheRef = useRef<Record<string, CourseDetail>>({});
-
-  // Load courses manifest
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(`${baseUrl}data/courses.json`);
-        if (!res.ok) throw new Error('コース一覧の読み込みに失敗しました');
-        const data = (await res.json()) as CoursesManifest;
-        if (cancelled) return;
-        setManifest(data);
-
-        const allCourses = data.categories.flatMap((cat) =>
-          cat.courses.map((course) => ({ catId: cat.id, course })),
-        );
-        const savedCat = localStorage.getItem(STORAGE_KEYS.lastCategory) || '';
-        const savedCourse = localStorage.getItem(STORAGE_KEYS.lastCourse) || '';
-
-        const matchedCourse = allCourses.find((x) => x.course.id === savedCourse);
-        if (matchedCourse) {
-          setSelectedCategoryId(matchedCourse.catId);
-          setSelectedCourseId(matchedCourse.course.id);
-        } else {
-          const cat =
-            data.categories.find((c) => c.id === savedCat) ?? data.categories[0] ?? null;
-          setSelectedCategoryId(cat?.id ?? '');
-          setSelectedCourseId(cat?.courses[0]?.id ?? '');
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : '読み込みエラー');
-          setLoading(false);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [baseUrl]);
+  const selectCategory = usePlayerStore((s) => s.selectCategory);
+  const selectCourse = usePlayerStore((s) => s.selectCourse);
+  const selectTrack = usePlayerStore((s) => s.selectTrack);
+  const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
+  const seekTo = usePlayerStore((s) => s.seekTo);
+  const seekBy = usePlayerStore((s) => s.seekBy);
+  const playNextTrack = usePlayerStore((s) => s.playNextTrack);
+  const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
+  const toggleAutoNext = usePlayerStore((s) => s.toggleAutoNext);
+  const toggleCompleted = usePlayerStore((s) => s.toggleCompleted);
+  const toggleChapter = usePlayerStore((s) => s.toggleChapter);
+  const toggleKeyPoints = usePlayerStore((s) => s.toggleKeyPoints);
 
   const activeCategory = useMemo(() => {
     if (!manifest) return null;
@@ -172,247 +85,25 @@ export default function App() {
     return activeCategory.courses.find((c) => c.status === 'active') ?? null;
   }, [activeCategory]);
 
-  // Load selected (viewing) course detail — NEVER clobber currently playingTrack
-  useEffect(() => {
-    if (!activeCategory || !selectedCourseId) return;
-    const summary = activeCategory.courses.find((c) => c.id === selectedCourseId);
-    if (!summary) return;
-
-    localStorage.setItem(STORAGE_KEYS.lastCategory, activeCategory.id);
-    localStorage.setItem(STORAGE_KEYS.lastCourse, selectedCourseId);
-
-    if (summary.status === 'coming_soon') {
-      setCourseDetail(null);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-
-    const cached = courseCacheRef.current[summary.id];
-    if (cached) {
-      setCourseDetail(cached);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-
-    (async () => {
-      try {
-        const res = await fetch(`${baseUrl}${summary.dataPath}`);
-        if (!res.ok) throw new Error('コース詳細の読み込みに失敗しました');
-        const detail = (await res.json()) as CourseDetail;
-        if (cancelled) return;
-        courseCacheRef.current[summary.id] = detail;
-        setCourseDetail(detail);
-
-        setPlayingTrack((prevTrack) => {
-          if (prevTrack) return prevTrack;
-          const all = detail.chapters.flatMap((chapter) =>
-            chapter.parts.map((part) => ({ chapter, part })),
-          );
-          const savedPartId = localStorage.getItem(STORAGE_KEYS.lastPart) || '';
-          const matched = all.find((x) => x.part.id === savedPartId) ?? all[0];
-          if (!matched) return null;
-          setDuration(matched.part.durationSec || 0);
-          return { course: detail, chapter: matched.chapter, part: matched.part };
-        });
-
-        setLoading(false);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : '読み込みエラー');
-          setLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCategory, selectedCourseId, baseUrl]);
-
-  const viewingFlatParts: FlatPart[] = useMemo(() => {
+  const viewingFlatParts = useMemo(() => {
     if (!courseDetail) return [];
     return courseDetail.chapters.flatMap((chapter) =>
       chapter.parts.map((part) => ({ chapter, part })),
     );
   }, [courseDetail]);
 
-  const playingFlatParts: FlatPart[] = useMemo(() => {
-    if (!playingTrack) return [];
-    return playingTrack.course.chapters.flatMap((chapter) =>
-      chapter.parts.map((part) => ({ chapter, part })),
-    );
-  }, [playingTrack]);
-
-  const playingIndex = useMemo(() => {
-    if (!playingTrack) return -1;
-    return playingFlatParts.findIndex((item) => item.part.id === playingTrack.part.id);
-  }, [playingFlatParts, playingTrack]);
-
-  const hasNextInPlayingCourse = playingIndex >= 0 && playingIndex < playingFlatParts.length - 1;
-
-  const nextCourseForPlaying = useMemo(() => {
-    if (!manifest || !playingTrack) return null;
-    for (const cat of manifest.categories) {
-      const activeCourses = cat.courses.filter((c) => c.status === 'active');
-      const idx = activeCourses.findIndex((c) => c.id === playingTrack.course.id);
-      if (idx >= 0 && idx < activeCourses.length - 1) {
-        return { categoryId: cat.id, summary: activeCourses[idx + 1] };
-      }
-    }
-    return null;
-  }, [manifest, playingTrack]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.speed, String(playbackRate));
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.autoNext, String(autoNext));
-  }, [autoNext]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.completed, JSON.stringify(completedIds));
-  }, [completedIds]);
-
-  const selectTrack = useCallback(
-    (course: CourseDetail, chapter: ChapterItem, part: PartItem, autoPlay: boolean) => {
-      shouldAutoPlayRef.current = autoPlay;
-      setPlayingTrack({ course, chapter, part });
-      localStorage.setItem(STORAGE_KEYS.lastPart, part.id);
-      setExpandedChapters((prev) => ({
-        ...prev,
-        [makeChapterKey(course.id, chapter.number)]: true,
-      }));
-      setCurrentTime(0);
-      setDuration(part.durationSec || 0);
-    },
-    [],
-  );
-
-  const togglePlayPause = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio || !playingTrack) return;
-    if (audio.paused) {
-      audio.playbackRate = playbackRate;
-      void audio.play();
-    } else {
-      audio.pause();
-    }
-  }, [playingTrack, playbackRate]);
-
-  const seekBy = useCallback((deltaSec: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const target = Math.min(Math.max(0, audio.currentTime + deltaSec), audio.duration || Infinity);
-    audio.currentTime = target;
-    setCurrentTime(target);
-  }, []);
-
-  const playNextTrack = useCallback(async () => {
-    if (!playingTrack) return;
-    if (playingIndex >= 0 && playingIndex < playingFlatParts.length - 1) {
-      const next = playingFlatParts[playingIndex + 1];
-      selectTrack(playingTrack.course, next.chapter, next.part, true);
-      return;
-    }
-    if (nextCourseForPlaying) {
-      try {
-        let nextDetail = courseCacheRef.current[nextCourseForPlaying.summary.id];
-        if (!nextDetail) {
-          const res = await fetch(`${baseUrl}${nextCourseForPlaying.summary.dataPath}`);
-          if (!res.ok) return;
-          nextDetail = (await res.json()) as CourseDetail;
-          courseCacheRef.current[nextCourseForPlaying.summary.id] = nextDetail;
-        }
-        const firstChapter = nextDetail.chapters[0];
-        const firstPart = firstChapter?.parts[0];
-        if (firstChapter && firstPart) {
-          setSelectedCategoryId(nextCourseForPlaying.categoryId);
-          setSelectedCourseId(nextCourseForPlaying.summary.id);
-          setCourseDetail(nextDetail);
-          selectTrack(nextDetail, firstChapter, firstPart, true);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-      } catch {
-        // ignore network error on auto-advance
-      }
-    }
-  }, [playingTrack, playingIndex, playingFlatParts, nextCourseForPlaying, baseUrl, selectTrack]);
-
-  const playPrevTrack = useCallback(() => {
-    if (!playingTrack || playingIndex <= 0) return;
-    const prev = playingFlatParts[playingIndex - 1];
-    selectTrack(playingTrack.course, prev.chapter, prev.part, true);
-  }, [playingTrack, playingIndex, playingFlatParts, selectTrack]);
-
-  const toggleCompleted = useCallback((courseId: string, partId: string) => {
-    const key = makePartKey(courseId, partId);
-    setCompletedIds((prev) => ({ ...prev, [key]: !prev[key] }));
-  }, []);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || !playingTrack) return;
-    const trackKey = makePartKey(playingTrack.course.id, playingTrack.part.id);
-    const nextSrc = `${baseUrl}${playingTrack.part.audioPath}`;
-    if (audio.getAttribute('data-track-key') !== trackKey) {
-      audio.src = nextSrc;
-      audio.setAttribute('data-track-key', trackKey);
-      audio.load();
-      audio.playbackRate = playbackRate;
-      if (shouldAutoPlayRef.current) {
-        shouldAutoPlayRef.current = false;
-        void audio.play();
-      }
-    }
-  }, [playingTrack, baseUrl, playbackRate]);
-
-  useEffect(() => {
-    if (!('mediaSession' in navigator) || !playingTrack) return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: playingTrack.part.title,
-      artist: playingTrack.course.shortTitle,
-      album: playingTrack.chapter.title,
+  const canPlayNext = useMemo(() => {
+    if (!playingTrack) return false;
+    const flat = playingTrack.course.chapters.flatMap((ch) => ch.parts);
+    const idx = flat.findIndex((p) => p.id === playingTrack.part.id);
+    if (idx >= 0 && idx < flat.length - 1) return true;
+    if (!manifest) return false;
+    return manifest.categories.some((cat) => {
+      const active = cat.courses.filter((c) => c.status === 'active');
+      const cIdx = active.findIndex((c) => c.id === playingTrack.course.id);
+      return cIdx >= 0 && cIdx < active.length - 1;
     });
-
-    navigator.mediaSession.setActionHandler('play', () => {
-      if (audioRef.current) {
-        audioRef.current.playbackRate = playbackRate;
-        void audioRef.current.play();
-      }
-    });
-    navigator.mediaSession.setActionHandler('pause', () => {
-      audioRef.current?.pause();
-    });
-    navigator.mediaSession.setActionHandler('seekbackward', () => seekBy(-15));
-    navigator.mediaSession.setActionHandler('seekforward', () => seekBy(15));
-    navigator.mediaSession.setActionHandler(
-      'previoustrack',
-      playingIndex > 0 ? playPrevTrack : null,
-    );
-    navigator.mediaSession.setActionHandler(
-      'nexttrack',
-      hasNextInPlayingCourse || nextCourseForPlaying ? () => void playNextTrack() : null,
-    );
-  }, [
-    playingTrack,
-    playbackRate,
-    seekBy,
-    playingIndex,
-    hasNextInPlayingCourse,
-    nextCourseForPlaying,
-    playPrevTrack,
-    playNextTrack,
-  ]);
+  }, [playingTrack, manifest]);
 
   const completedCount = useMemo(() => {
     if (!courseDetail) return 0;
@@ -457,12 +148,7 @@ export default function App() {
                           ? 'active bg-white text-blue-900 border-white'
                           : 'bg-white/15 text-white border-white/35 hover:bg-white/25'
                       }`}
-                      onClick={() => {
-                        setSelectedCategoryId(cat.id);
-                        const first =
-                          cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
-                        if (first) setSelectedCourseId(first.id);
-                      }}
+                      onClick={() => void selectCategory(cat.id)}
                     >
                       <span>{cat.title}</span>
                       {cat.badge && (
@@ -495,7 +181,7 @@ export default function App() {
                             ? 'active bg-white/95 text-blue-900 border-white'
                             : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
                         } ${isSoon ? 'opacity-70' : ''}`}
-                        onClick={() => setSelectedCourseId(course.id)}
+                        onClick={() => void selectCourse(course.id)}
                       >
                         <span>{course.shortTitle}</span>
                         {isSoon && (
@@ -567,9 +253,9 @@ export default function App() {
                     className="flex justify-between items-center gap-2 cursor-pointer select-none"
                     role="button"
                     tabIndex={0}
-                    onClick={() => setShowKeyPoints((v) => !v)}
+                    onClick={toggleKeyPoints}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') setShowKeyPoints((v) => !v);
+                      if (e.key === 'Enter' || e.key === ' ') toggleKeyPoints();
                     }}
                   >
                     <div className="keypoints-title flex items-center gap-1.5 text-xs font-bold text-blue-700">
@@ -615,11 +301,7 @@ export default function App() {
                     type="button"
                     className="chapter-header w-full px-4 py-3.5 text-left flex justify-between items-center gap-3 cursor-pointer hover:bg-slate-50/70 transition-colors"
                     onClick={() => {
-                      if (chapter.comingSoon) return;
-                      setExpandedChapters((prev) => ({
-                        ...prev,
-                        [chKey]: !(prev[chKey] ?? chapter.number === 1),
-                      }));
+                      if (!chapter.comingSoon) toggleChapter(courseDetail.id, chapter.number);
                     }}
                   >
                     <div className="flex-1 min-w-0">
@@ -747,7 +429,7 @@ export default function App() {
                     type="button"
                     className="next-unit-btn w-full border border-blue-200 bg-gradient-to-br from-blue-50 to-white text-blue-700 rounded-2xl px-4 py-4 flex items-center justify-between gap-3 cursor-pointer text-left shadow-xs active:scale-[0.99] transition-transform"
                     onClick={() => {
-                      setSelectedCourseId(nextActiveCourse.id);
+                      void selectCourse(nextActiveCourse.id);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                   >
@@ -763,7 +445,7 @@ export default function App() {
                       type="button"
                       className="next-unit-btn w-full border border-slate-200 bg-white text-slate-800 rounded-2xl px-4 py-4 flex items-center justify-between gap-3 cursor-pointer text-left shadow-xs active:scale-[0.99] transition-transform"
                       onClick={() => {
-                        setSelectedCourseId(firstActiveCourse.id);
+                        void selectCourse(firstActiveCourse.id);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
                     >
@@ -785,34 +467,6 @@ export default function App() {
         )}
       </main>
 
-      <audio
-        ref={audioRef}
-        preload="metadata"
-        onLoadedMetadata={(e) => {
-          const el = e.currentTarget;
-          el.playbackRate = playbackRate;
-          if (Number.isFinite(el.duration) && el.duration > 0) {
-            setDuration(el.duration);
-          }
-        }}
-        onPlay={(e) => {
-          e.currentTarget.playbackRate = playbackRate;
-          setIsPlaying(true);
-        }}
-        onPause={() => setIsPlaying(false)}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onEnded={() => {
-          setIsPlaying(false);
-          if (playingTrack) {
-            const key = makePartKey(playingTrack.course.id, playingTrack.part.id);
-            setCompletedIds((prev) => ({ ...prev, [key]: true }));
-          }
-          if (autoNext && (hasNextInPlayingCourse || nextCourseForPlaying)) {
-            void playNextTrack();
-          }
-        }}
-      />
-
       {playingTrack && (
         <footer className="fixed inset-x-0 bottom-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.12)] px-4 pt-2.5 pb-[calc(12px+env(safe-area-inset-bottom))] z-50">
           <div className="max-w-2xl mx-auto">
@@ -832,7 +486,7 @@ export default function App() {
                     ? 'bg-blue-50 text-blue-700 border-blue-300'
                     : 'bg-slate-50 text-slate-500 border-slate-200'
                 }`}
-                onClick={() => setAutoNext((v) => !v)}
+                onClick={toggleAutoNext}
               >
                 連続再生: {autoNext ? 'ON' : 'OFF'}
               </button>
@@ -848,13 +502,7 @@ export default function App() {
                 min={0}
                 max={duration || playingTrack.part.durationSec || 100}
                 value={Math.min(currentTime, duration || playingTrack.part.durationSec || 100)}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setCurrentTime(val);
-                  if (audioRef.current) {
-                    audioRef.current.currentTime = val;
-                  }
-                }}
+                onChange={(e) => seekTo(Number(e.target.value))}
                 aria-label="再生位置"
               />
               <span className="text-[11px] tabular-nums text-slate-500 min-w-[36px] text-right">
@@ -935,7 +583,7 @@ export default function App() {
                 type="button"
                 className="p-2 rounded-full text-slate-800 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-default cursor-pointer"
                 aria-label="次のパートへ"
-                disabled={!hasNextInPlayingCourse && !nextCourseForPlaying}
+                disabled={!canPlayNext}
                 onClick={() => void playNextTrack()}
               >
                 <SkipForward size={20} />
