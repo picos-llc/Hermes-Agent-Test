@@ -288,4 +288,33 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     expect(errors).toEqual([]);
   });
+
+  test('QA-11: HashRouter による資格別 URL 遷移と資格切替時のプレイヤー自動切り替え', async ({
+    page,
+  }) => {
+    const errors = await attachErrorCollectors(page);
+
+    // 初期アクセスで #/sonpo へリダイレクトされ、プレイヤーは基礎単位
+    await expect(page).toHaveURL(/#\/sonpo$/);
+    await expect(page.locator('.player-chapter-label')).toContainText('基礎単位');
+
+    // メニューから泡盛マイスターへ切り替え → URL が #/awamori-meister になりプレイヤーも泡盛に切り替わる
+    await page.locator('.menu-btn').click();
+    await page.locator('.category-option', { hasText: '泡盛マイスター' }).click();
+    await expect(page).toHaveURL(/#\/awamori-meister$/);
+    await expect(page.locator('h1')).toContainText('泡盛マイスター / 定義・製造法');
+    await expect(page.locator('.player-chapter-label')).toContainText('定義・製造法');
+
+    // #/sonpo への直接アクセスで損保一般試験に戻る
+    await page.goto('./#/sonpo');
+    await expect(page.locator('h1')).toContainText('損保一般試験');
+    await expect(page.locator('.player-chapter-label')).toContainText('基礎単位');
+
+    // #/awamori-meister への直接アクセスで泡盛マイスターが開く
+    await page.goto('./#/awamori-meister');
+    await expect(page.locator('h1')).toContainText('泡盛マイスター');
+    await expect(page.locator('.player-chapter-label')).toContainText('定義・製造法');
+
+    expect(errors).toEqual([]);
+  });
 });

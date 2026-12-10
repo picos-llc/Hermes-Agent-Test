@@ -88,3 +88,11 @@
 - **確認内容**:
   - ヘッダー内の `.app-logo` が表示され、`naturalWidth > 0` であること。
   - `manifest.webmanifest`, `sw.js`, `logo.png`, `logo-banner.png`, `favicon.png`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png` がすべて HTTP 200 で取得できること。
+
+### QA-11: HashRouter による資格別 URL 遷移と資格切替時のプレイヤーリセット（Issue #53）
+
+- **目的**: 資格ごとに固有のハッシュ URL（`#/sonpo`, `#/awamori-meister`）を持ち、資格切り替え時に下部プレイヤーも新資格の先頭パートへ自動で切り替わること。
+- **確認内容**:
+  - 初期アクセスで `#/sonpo` に遷移すること。
+  - メニューから「泡盛マイスター」へ切り替えると URL が `#/awamori-meister` になり、下部プレイヤー表示も `定義・製造法` に切り替わること。
+  - `#/awamori-meister` への直接アクセス（URL 共有・リロード）で泡盛マイスターが開くこと。
