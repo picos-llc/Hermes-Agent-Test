@@ -232,12 +232,24 @@ export const usePlayerStore = create<PlayerState>()(
       },
 
       selectCategory: async (categoryId: string) => {
-        const { manifest } = get();
+        const { manifest, selectedCategoryId } = get();
         if (!manifest) return;
         const cat = manifest.categories.find((c) => c.id === categoryId);
         if (!cat) return;
         const first = cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
-        set({ selectedCategoryId: categoryId });
+        if (categoryId !== selectedCategoryId) {
+          getAudio().pause();
+          set({
+            selectedCategoryId: categoryId,
+            playingTrack: null,
+            isPlaying: false,
+            currentTime: 0,
+            duration: 0,
+            lastPartId: '',
+          });
+        } else {
+          set({ selectedCategoryId: categoryId });
+        }
         if (first) {
           await get().selectCourse(first.id);
         }
@@ -258,17 +270,7 @@ export const usePlayerStore = create<PlayerState>()(
           return;
         }
 
-        if (courseCache[summary.id]) {
-          set({ courseDetail: courseCache[summary.id], loading: false });
-          return;
-        }
-
-        set({ loading: true });
-        try {
-          const detail = await fetchCourseDetail(summary.dataPath, summary.id);
-          set({ courseDetail: detail, loading: false });
-
-          // Initialize playingTrack only once on initial load
+        const ensureDefaultTrack = (detail: CourseDetail) => {
           if (!get().playingTrack) {
             const all = detail.chapters.flatMap((chapter) =>
               chapter.parts.map((part) => ({ chapter, part })),
@@ -289,6 +291,20 @@ export const usePlayerStore = create<PlayerState>()(
               updateMediaSession(track, get());
             }
           }
+        };
+
+        if (courseCache[summary.id]) {
+          const cached = courseCache[summary.id];
+          set({ courseDetail: cached, loading: false });
+          ensureDefaultTrack(cached);
+          return;
+        }
+
+        set({ loading: true });
+        try {
+          const detail = await fetchCourseDetail(summary.dataPath, summary.id);
+          set({ courseDetail: detail, loading: false });
+          ensureDefaultTrack(detail);
         } catch (err) {
           set({
             error: err instanceof Error ? err.message : '読み込みエラー',

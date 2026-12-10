@@ -10,6 +10,7 @@ export interface CourseSummary {
 
 export interface CategoryGroup {
   id: string;
+  slug?: string;
   title: string;
   badge?: string;
   courses: CourseSummary[];

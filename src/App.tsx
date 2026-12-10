@@ -14,7 +14,8 @@ import {
   RotateCw,
   SkipForward,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   DEFAULT_SPEED,
   makeChapterKey,
@@ -145,6 +146,9 @@ export default function App() {
   const toggleChapter = usePlayerStore((s) => s.toggleChapter);
   const toggleKeyPoints = usePlayerStore((s) => s.toggleKeyPoints);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const theme = THEME_STYLES[themeColor] ?? THEME_STYLES.blue;
 
   const activeCategory = useMemo(() => {
@@ -153,6 +157,23 @@ export default function App() {
       manifest.categories.find((c) => c.id === selectedCategoryId) ?? manifest.categories[0] ?? null
     );
   }, [manifest, selectedCategoryId]);
+
+  // URL ハッシュ (#/sonpo, #/awamori-meister) と現在の選択カテゴリを同期
+  useEffect(() => {
+    if (!manifest) return;
+    const rawSlug = location.pathname.replace(/^\/+/, '').split('/')[0];
+    if (!rawSlug) {
+      const target = activeCategory ?? manifest.categories[0];
+      if (target) {
+        navigate(`/${target.slug ?? target.id}`, { replace: true });
+      }
+      return;
+    }
+    const matched = manifest.categories.find((c) => (c.slug ?? c.id) === rawSlug);
+    if (matched && matched.id !== selectedCategoryId) {
+      void selectCategory(matched.id);
+    }
+  }, [manifest, location.pathname, selectedCategoryId, activeCategory, navigate, selectCategory]);
 
   const activeSummary = useMemo(() => {
     if (!activeCategory) return null;
@@ -258,6 +279,7 @@ export default function App() {
                                 : 'hover:bg-slate-50 text-slate-700'
                             }`}
                             onClick={() => {
+                              navigate(`/${cat.slug ?? cat.id}`);
                               void selectCategory(cat.id);
                               setShowSettingsMenu(false);
                             }}

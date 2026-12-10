@@ -3,6 +3,7 @@
   "categories": [
     {
       "id": "sonpo",
+      "slug": "sonpo",
       "title": "損保一般試験",
       "courses": [
         {
@@ -51,6 +52,7 @@
     },
     {
       "id": "awamori",
+      "slug": "awamori-meister",
       "title": "泡盛マイスター",
       "courses": [
         {
