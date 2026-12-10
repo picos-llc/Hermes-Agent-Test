@@ -7,11 +7,11 @@ import {
   ChevronUp,
   Circle,
   ListChecks,
+  Menu,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
-  Settings,
   SkipForward,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -225,20 +225,51 @@ export default function App() {
             <div className="relative">
               <button
                 type="button"
-                className="settings-btn p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
-                aria-label="設定"
+                className="menu-btn p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer transition-colors"
+                aria-label="メニュー"
                 aria-expanded={showSettingsMenu}
                 onClick={() => setShowSettingsMenu((v) => !v)}
               >
-                <Settings size={20} />
+                <Menu size={22} />
               </button>
 
               {showSettingsMenu && (
                 <div
-                  className="settings-menu absolute right-0 mt-2 w-52 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
+                  className="app-menu absolute right-0 mt-2 w-60 bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-xl p-2 z-50"
                   role="menu"
-                  aria-label="テーマ設定"
+                  aria-label="メニュー"
                 >
+                  {manifest && (
+                    <div className="pb-2 mb-2 border-b border-slate-100">
+                      <div className="px-2.5 py-1.5 text-xs font-bold text-slate-500">
+                        対象資格の切り替え
+                      </div>
+                      {manifest.categories.map((cat) => {
+                        const isActive = cat.id === activeCategory?.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={isActive}
+                            className={`category-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${
+                              isActive
+                                ? 'bg-slate-100 text-slate-900'
+                                : 'hover:bg-slate-50 text-slate-700'
+                            }`}
+                            onClick={() => {
+                              void selectCategory(cat.id);
+                              setShowSettingsMenu(false);
+                            }}
+                          >
+                            <span className="truncate">{cat.title}</span>
+                            {isActive && <Check size={14} className="text-slate-700 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   <div className="px-2.5 py-1.5 text-xs font-bold text-slate-500">カラーテーマ</div>
                   {THEME_OPTIONS.map((opt) => {
                     const optStyle = THEME_STYLES[opt];
@@ -272,69 +303,34 @@ export default function App() {
             </div>
           </div>
 
-          {manifest && (
-            <>
-              <div
-                className="flex flex-wrap gap-2 pb-1"
-                role="tablist"
-                aria-label="資格カテゴリ選択"
-              >
-                {manifest.categories.map((cat) => {
-                  const isActive = cat.id === activeCategory?.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      className={`course-tab shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold border cursor-pointer transition-colors ${
-                        isActive
-                          ? `active bg-white ${theme.tabActiveText} border-white`
-                          : 'bg-white/15 text-white border-white/35 hover:bg-white/25'
-                      }`}
-                      onClick={() => void selectCategory(cat.id)}
-                    >
-                      <span>{cat.title}</span>
-                      {cat.badge && (
-                        <span className="bg-yellow-400 text-slate-900 text-xs font-bold px-1.5 py-0.5 rounded-full leading-none">
-                          {cat.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {activeCategory && (
-                <div
-                  className="unit-tabs-container flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t border-white/20"
-                  role="tablist"
-                  aria-label="単位・科目選択"
-                >
-                  {activeCategory.courses.map((course) => {
-                    const isActive = course.id === selectedCourseId;
-                    const isSoon = course.status === 'coming_soon';
-                    return (
-                      <button
-                        key={course.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        className={`unit-tab inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-semibold border cursor-pointer transition-colors ${
-                          isActive
-                            ? `active bg-white/95 ${theme.tabActiveText} border-white`
-                            : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
-                        } ${isSoon ? 'opacity-70' : ''}`}
-                        onClick={() => void selectCourse(course.id)}
-                      >
-                        <span>{course.shortTitle}</span>
-                        {isSoon && <span className="text-xs bg-white/20 px-1 rounded">準備中</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+          {manifest && activeCategory && (
+            <div
+              className="unit-tabs-container flex flex-wrap gap-1.5 mt-1 pt-2.5 border-t border-white/20"
+              role="tablist"
+              aria-label="単位・科目選択"
+            >
+              {activeCategory.courses.map((course) => {
+                const isActive = course.id === selectedCourseId;
+                const isSoon = course.status === 'coming_soon';
+                return (
+                  <button
+                    key={course.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`unit-tab inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-semibold border cursor-pointer transition-colors ${
+                      isActive
+                        ? `active bg-white/95 ${theme.tabActiveText} border-white`
+                        : 'bg-slate-900/20 text-white/90 border-white/25 hover:bg-slate-900/35'
+                    } ${isSoon ? 'opacity-70' : ''}`}
+                    onClick={() => void selectCourse(course.id)}
+                  >
+                    <span>{course.shortTitle}</span>
+                    {isSoon && <span className="text-xs bg-white/20 px-1 rounded">準備中</span>}
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       </header>

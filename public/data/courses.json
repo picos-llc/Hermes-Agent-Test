@@ -48,6 +48,46 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "id": "awamori",
+      "title": "泡盛マイスター",
+      "courses": [
+        {
+          "id": "awamori-making",
+          "title": "泡盛マイスター（定義と製造法）",
+          "shortTitle": "定義・製造法",
+          "badge": "筆記",
+          "description": "単式蒸留焼酎の定義、タイ米と黒麹菌、全麹仕込み・常圧蒸留、古酒の表示基準までを網羅。",
+          "dataPath": "data/awamori-making/course.json",
+          "status": "active"
+        },
+        {
+          "id": "awamori-kusu",
+          "title": "泡盛マイスター（古酒・酒器と酒造所）",
+          "shortTitle": "古酒・酒器・蔵元",
+          "description": "古酒（クース）の熟成と仕次ぎ、南蛮甕、カラカラや抱瓶などの酒器、沖縄県内の酒造所エリアを解説。",
+          "dataPath": "data/awamori-kusu/course.json",
+          "status": "active"
+        },
+        {
+          "id": "awamori-culture",
+          "title": "泡盛マイスター（歴史・食文化・世界の酒）",
+          "shortTitle": "歴史・食文化・世界の酒",
+          "description": "シャムからの伝来と首里三箇の歴史、沖縄料理とサービス作法、世界の醸造酒・蒸留酒の基礎を解説。",
+          "dataPath": "data/awamori-culture/course.json",
+          "status": "active"
+        },
+        {
+          "id": "awamori-glossary",
+          "title": "泡盛マイスター（食品衛生・重要用語チェック）",
+          "shortTitle": "衛生・用語チェック",
+          "badge": "直前対策",
+          "description": "酒税法・表示ルール・適正飲酒と、筆記試験で狙われる重要キーワードの一問一答＆聞き流し。",
+          "dataPath": "data/awamori-glossary/course.json",
+          "status": "active"
+        }
+      ]
     }
   ]
 }

@@ -21,19 +21,15 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     await expect(page.locator('h1')).toContainText('損保一般試験 / 基礎単位');
   });
 
-  test('QA-01: 2層ナビゲーションと全5区分・23章・92パート表示（順次追加予定なし）', async ({
+  test('QA-01: ハンバーガーメニューによる資格切替と損保5区分・泡盛4区分の全章表示（順次追加予定なし）', async ({
     page,
   }) => {
     const errors = await attachErrorCollectors(page);
 
-    const categoryTabs = page.locator('.course-tab');
-    await expect(categoryTabs).toHaveCount(1);
-    await expect(categoryTabs.first()).toContainText('損保一般試験');
-
     const unitTabs = page.locator('.unit-tab');
     await expect(unitTabs).toHaveCount(5);
 
-    const expectedUnits = [
+    const expectedSonpo = [
       { label: '基礎単位', chapters: 7, parts: 28 },
       { label: '自動車保険', chapters: 4, parts: 16 },
       { label: '火災保険', chapters: 4, parts: 16 },
@@ -41,7 +37,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
       { label: '重要用語チェック', chapters: 4, parts: 16 },
     ];
 
-    for (const unit of expectedUnits) {
+    for (const unit of expectedSonpo) {
       await page.locator('.unit-tab', { hasText: unit.label }).click();
       await expect(page.locator('h1')).toContainText(`損保一般試験 / ${unit.label}`);
       await expect(page.locator('body')).not.toContainText('準備中');
@@ -50,7 +46,34 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
       const chapterHeaders = page.locator('.chapter-header');
       await expect(chapterHeaders).toHaveCount(unit.chapters);
 
-      // Expand chapters 2..N (chapter 1 is expanded by default)
+      for (let i = 1; i < unit.chapters; i++) {
+        await chapterHeaders.nth(i).click();
+      }
+      await expect(page.locator('.part-row')).toHaveCount(unit.parts);
+    }
+
+    // ハンバーガーメニューから泡盛マイスターへ切り替え
+    await page.locator('.menu-btn').click();
+    await page.locator('.category-option', { hasText: '泡盛マイスター' }).click();
+    await expect(page.locator('h1')).toContainText('泡盛マイスター / 定義・製造法');
+    await expect(unitTabs).toHaveCount(4);
+
+    const expectedAwamori = [
+      { label: '定義・製造法', chapters: 3, parts: 9 },
+      { label: '古酒・酒器・蔵元', chapters: 3, parts: 9 },
+      { label: '歴史・食文化・世界の酒', chapters: 3, parts: 9 },
+      { label: '衛生・用語チェック', chapters: 2, parts: 6 },
+    ];
+
+    for (const unit of expectedAwamori) {
+      await page.locator('.unit-tab', { hasText: unit.label }).click();
+      await expect(page.locator('h1')).toContainText(`泡盛マイスター / ${unit.label}`);
+      await expect(page.locator('body')).not.toContainText('準備中');
+      await expect(page.locator('body')).not.toContainText('順次追加予定');
+
+      const chapterHeaders = page.locator('.chapter-header');
+      await expect(chapterHeaders).toHaveCount(unit.chapters);
+
       for (let i = 1; i < unit.chapters; i++) {
         await chapterHeaders.nth(i).click();
       }
@@ -60,7 +83,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     expect(errors).toEqual([]);
   });
 
-  test('QA-02: 全5区分の JSON と全92個の音声 MP3 が HTTP 200 で配信される', async ({
+  test('QA-02: 全2資格・9区分の JSON と全125個の音声 MP3 が HTTP 200 で配信される', async ({
     page,
     request,
   }) => {
@@ -88,7 +111,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
       }
     }
 
-    expect(totalAudioCount).toBe(92);
+    expect(totalAudioCount).toBe(125);
   });
 
   test('QA-03: デフォルト速度 1.15x・速度変更・Zustand persist リロード復元', async ({ page }) => {
@@ -186,20 +209,27 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     expect(errors).toEqual([]);
   });
 
-  test('QA-08: 試験対策バッジ非表示と設定歯車からのカラーテーマ切替・永続化', async ({ page }) => {
+  test('QA-08: 試験対策バッジ非表示とハンバーガーメニューからの資格・カラーテーマ切替・永続化', async ({
+    page,
+  }) => {
     const errors = await attachErrorCollectors(page);
 
     await expect(page.locator('header')).not.toContainText('12/14 試験対策');
     await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'blue');
 
-    await page.locator('.settings-btn').click();
+    await page.locator('.menu-btn').click();
     await page.locator('.theme-option', { hasText: 'ピンク' }).click();
     await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'pink');
 
+    await page.locator('.menu-btn').click();
+    await page.locator('.category-option', { hasText: '泡盛マイスター' }).click();
+    await expect(page.locator('h1')).toContainText('泡盛マイスター');
+
     await page.reload();
     await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'pink');
+    await expect(page.locator('h1')).toContainText('泡盛マイスター');
 
-    await page.locator('.settings-btn').click();
+    await page.locator('.menu-btn').click();
     await page.locator('.theme-option', { hasText: 'グリーン' }).click();
     await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'green');
 
