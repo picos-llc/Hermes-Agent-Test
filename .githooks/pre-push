@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+
+echo "[pre-push] Running production build (tsc -b && vite build)..."
+npm run build
+
+echo "[pre-push] Running Playwright E2E QA suite..."
+npm run test:e2e
+
+echo "[pre-push] All QA checks passed. Proceeding with push."
