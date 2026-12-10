@@ -1,0 +1,14 @@
+{
+  "siteTitle": "聴いてるだけで受かる！音声学習",
+  "courses": [
+    {
+      "id": "sonpo-kiso",
+      "title": "損害保険募集人一般試験（基礎単位）",
+      "shortTitle": "損保一般 基礎単位",
+      "badge": "12/14 試験対策",
+      "description": "CBT試験（50問・40分・合格ライン70点）のコア知識を、通勤や家事の合間に聴いて覚える全7章。",
+      "dataPath": "data/sonpo-kiso/course.json",
+      "status": "active"
+    }
+  ]
+}
