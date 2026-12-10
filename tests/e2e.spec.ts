@@ -126,6 +126,7 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     // QA-04: プレイヤーと要点は基礎単位のまま維持され、自動車保険リストはアクティブにならない
     await expect(page.locator('.player-chapter-label')).toContainText('基礎単位');
+    await page.locator('.keypoints-toggle-btn').click();
     await expect(page.locator('.keypoints-title')).toContainText('基礎単位');
     await expect(page.locator('.part-row.active')).toHaveCount(0);
 
@@ -177,11 +178,11 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
     await expect(page.locator('.autonext-btn')).toContainText('連続再生: OFF');
 
     const keyPointsList = page.locator('.keypoints-list');
-    await expect(keyPointsList).toBeVisible();
-    await page.locator('.keypoints-title').click();
     await expect(keyPointsList).toBeHidden();
-    await page.locator('.keypoints-title').click();
+    await page.locator('.keypoints-toggle-btn').click();
     await expect(keyPointsList).toBeVisible();
+    await page.locator('.keypoints-toggle-btn').click();
+    await expect(keyPointsList).toBeHidden();
 
     expect(errors).toEqual([]);
   });
