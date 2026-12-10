@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/Hermes-Agent-Test/sw.js', { scope: '/Hermes-Agent-Test/' })})}

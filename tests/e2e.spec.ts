@@ -231,4 +231,30 @@ test.describe('聴いてるだけで受かる！音声学習プラットフォ�
 
     expect(errors).toEqual([]);
   });
+
+  test('QA-10: アプリロゴ表示と PWA マニフェスト・アイコン配信確認', async ({ page, request }) => {
+    const errors = await attachErrorCollectors(page);
+
+    const logo = page.locator('.app-logo');
+    await expect(logo).toBeVisible();
+    const naturalWidth = await logo.evaluate((el) => (el as HTMLImageElement).naturalWidth);
+    expect(naturalWidth).toBeGreaterThan(0);
+
+    const baseUrl = page.url();
+    const pwaAssets = [
+      'manifest.webmanifest',
+      'sw.js',
+      'logo.png',
+      'favicon.png',
+      'apple-touch-icon.png',
+      'pwa-192x192.png',
+      'pwa-512x512.png',
+    ];
+    for (const asset of pwaAssets) {
+      const res = await request.get(new URL(asset, baseUrl).toString());
+      expect(res.status(), `Failed to fetch PWA asset: ${asset}`).toBe(200);
+    }
+
+    expect(errors).toEqual([]);
+  });
 });

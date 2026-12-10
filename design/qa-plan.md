@@ -83,3 +83,10 @@
 - **確認内容**:
   - 単元タブコンテナに横スクロールが発生しないこと（`scrollWidth <= clientWidth`）。
   - 全5つの `.unit-tab` の右端がビューポート幅内に収まっていること。
+
+### QA-10: アプリロゴ表示と PWA マニフェスト・アイコン配信確認（Issue #43）
+
+- **目的**: ヘッダーロゴが正しく描画され、PWA 関連ファイルおよび各種アイコンが HTTP 200 で配信されること。
+- **確認内容**:
+  - ヘッダー内の `.app-logo` が表示され、`naturalWidth > 0` であること。
+  - `manifest.webmanifest`, `sw.js`, `logo.png`, `favicon.png`, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png` がすべて HTTP 200 で取得できること。

@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
-  Headphones,
   ListChecks,
   Pause,
   Play,
@@ -209,8 +208,12 @@ export default function App() {
         <div className="max-w-2xl mx-auto">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold opacity-90 mb-1.5">
-                <Headphones size={18} />
+              <div className="flex items-center gap-2 text-sm font-semibold opacity-95 mb-1.5">
+                <img
+                  src={`${import.meta.env.BASE_URL}logo.png`}
+                  alt="聴いてるだけで受かる！音声学習 ロゴ"
+                  className="app-logo w-7 h-7 object-contain shrink-0"
+                />
                 <span>聴いてるだけで受かる！音声学習</span>
               </div>
               <h1 className="text-2xl font-extrabold tracking-tight mb-3.5">
