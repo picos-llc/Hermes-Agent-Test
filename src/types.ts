@@ -21,6 +21,13 @@ export interface CoursesManifest {
   categories: CategoryGroup[];
 }
 
+export interface TimedSentence {
+  start: number;
+  end: number;
+  text: string;
+  paragraphBreak?: boolean;
+}
+
 export interface PartItem {
   id: string;
   type: 'lesson' | 'quiz';
@@ -29,6 +36,7 @@ export interface PartItem {
   durationSec: number;
   keyPoints?: string[];
   script?: string;
+  timedSentences?: TimedSentence[];
 }
 
 export interface ChapterItem {
