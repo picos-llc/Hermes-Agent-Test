@@ -1,14 +1,45 @@
 {
   "siteTitle": "聴いてるだけで受かる！音声学習",
-  "courses": [
+  "categories": [
     {
-      "id": "sonpo-kiso",
-      "title": "損害保険募集人一般試験（基礎単位）",
-      "shortTitle": "損保一般 基礎単位",
+      "id": "sonpo",
+      "title": "損保一般試験",
       "badge": "12/14 試験対策",
-      "description": "CBT試験（50問・40分・合格ライン70点）のコア知識を、通勤や家事の合間に聴いて覚える全7章。",
-      "dataPath": "data/sonpo-kiso/course.json",
-      "status": "active"
+      "courses": [
+        {
+          "id": "sonpo-kiso",
+          "title": "損害保険募集人一般試験（基礎単位）",
+          "shortTitle": "基礎単位",
+          "badge": "必須",
+          "description": "CBT試験（50問・40分・合格ライン70点）のコア知識を、通勤や家事の合間に聴いて覚える全7章。",
+          "dataPath": "data/sonpo-kiso/course.json",
+          "status": "active"
+        },
+        {
+          "id": "sonpo-auto",
+          "title": "損害保険募集人一般試験（自動車保険単位）",
+          "shortTitle": "自動車保険",
+          "description": "自賠責との違い、対人/対物・人身傷害・車両保険、等級制度、特約まで支払可否を含めて網羅。",
+          "dataPath": "data/sonpo-auto/course.json",
+          "status": "coming_soon"
+        },
+        {
+          "id": "sonpo-fire",
+          "title": "損害保険募集人一般試験（火災保険単位）",
+          "shortTitle": "火災保険",
+          "description": "建物/家財、火災・風災・水災の支払条件、地震保険の詳細、価額評価・免責まで網羅。",
+          "dataPath": "data/sonpo-fire/course.json",
+          "status": "coming_soon"
+        },
+        {
+          "id": "sonpo-injury",
+          "title": "損害保険募集人一般試験（傷害疾病保険単位）",
+          "shortTitle": "傷害・疾病保険",
+          "description": "急激・偶然・外来の3要件、国内/海外旅行保険、疾病・医療保険、職種級別まで網羅。",
+          "dataPath": "data/sonpo-injury/course.json",
+          "status": "coming_soon"
+        }
+      ]
     }
   ]
 }
