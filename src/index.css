@@ -96,6 +96,52 @@ body {
   border-color: #ffffff;
 }
 
+.unit-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  scrollbar-width: none;
+}
+.unit-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.unit-tab {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.2);
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.unit-tab.active {
+  background: rgba(255, 255, 255, 0.95);
+  color: #1e3a8a;
+  border-color: #ffffff;
+}
+
+.unit-tab.soon {
+  opacity: 0.72;
+}
+
+.unit-soon-tag {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 0 5px;
+  border-radius: 4px;
+}
+
 .course-badge {
   font-size: 11px;
   background: #facc15;

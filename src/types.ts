@@ -8,9 +8,16 @@ export interface CourseSummary {
   status: 'active' | 'coming_soon';
 }
 
+export interface CategoryGroup {
+  id: string;
+  title: string;
+  badge?: string;
+  courses: CourseSummary[];
+}
+
 export interface CoursesManifest {
   siteTitle: string;
-  courses: CourseSummary[];
+  categories: CategoryGroup[];
 }
 
 export interface PartItem {

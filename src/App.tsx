@@ -22,6 +22,7 @@ const STORAGE_KEYS = {
   speed: 'lp_playback_speed',
   autoNext: 'lp_auto_next',
   completed: 'lp_completed_parts',
+  lastCategory: 'lp_last_category_id',
   lastCourse: 'lp_last_course_id',
   lastPart: 'lp_last_part_id',
 };
@@ -42,6 +43,9 @@ export default function App() {
   const baseUrl = import.meta.env.BASE_URL;
 
   const [manifest, setManifest] = useState<CoursesManifest | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
+    return localStorage.getItem(STORAGE_KEYS.lastCategory) || '';
+  });
   const [selectedCourseId, setSelectedCourseId] = useState<string>(() => {
     return localStorage.getItem(STORAGE_KEYS.lastCourse) || '';
   });
@@ -91,10 +95,23 @@ export default function App() {
         const data = (await res.json()) as CoursesManifest;
         if (cancelled) return;
         setManifest(data);
-        setSelectedCourseId((prev) => {
-          if (prev && data.courses.some((c) => c.id === prev)) return prev;
-          return data.courses[0]?.id ?? '';
-        });
+
+        const allCourses = data.categories.flatMap((cat) =>
+          cat.courses.map((course) => ({ catId: cat.id, course })),
+        );
+        const savedCat = localStorage.getItem(STORAGE_KEYS.lastCategory) || '';
+        const savedCourse = localStorage.getItem(STORAGE_KEYS.lastCourse) || '';
+
+        const matchedCourse = allCourses.find((x) => x.course.id === savedCourse);
+        if (matchedCourse) {
+          setSelectedCategoryId(matchedCourse.catId);
+          setSelectedCourseId(matchedCourse.course.id);
+        } else {
+          const cat =
+            data.categories.find((c) => c.id === savedCat) ?? data.categories[0] ?? null;
+          setSelectedCategoryId(cat?.id ?? '');
+          setSelectedCourseId(cat?.courses[0]?.id ?? '');
+        }
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : '読み込みエラー');
@@ -107,13 +124,32 @@ export default function App() {
     };
   }, [baseUrl]);
 
+  const activeCategory = useMemo(() => {
+    if (!manifest) return null;
+    return manifest.categories.find((c) => c.id === selectedCategoryId) ?? manifest.categories[0] ?? null;
+  }, [manifest, selectedCategoryId]);
+
+  const activeSummary = useMemo(() => {
+    if (!activeCategory) return null;
+    return activeCategory.courses.find((c) => c.id === selectedCourseId) ?? null;
+  }, [activeCategory, selectedCourseId]);
+
   // Load selected course detail
   useEffect(() => {
-    if (!manifest || !selectedCourseId) return;
-    const summary = manifest.courses.find((c) => c.id === selectedCourseId);
+    if (!activeCategory || !selectedCourseId) return;
+    const summary = activeCategory.courses.find((c) => c.id === selectedCourseId);
     if (!summary) return;
 
+    localStorage.setItem(STORAGE_KEYS.lastCategory, activeCategory.id);
     localStorage.setItem(STORAGE_KEYS.lastCourse, selectedCourseId);
+
+    if (summary.status === 'coming_soon') {
+      setCourseDetail(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -143,7 +179,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [manifest, selectedCourseId, baseUrl]);
+  }, [activeCategory, selectedCourseId, baseUrl]);
 
   const flatParts: FlatPart[] = useMemo(() => {
     if (!courseDetail) return [];
@@ -284,23 +320,51 @@ export default function App() {
             <Headphones size={16} />
             <span>聴いてるだけで受かる！音声学習</span>
           </div>
-          <h1 className="app-title">{courseDetail?.shortTitle ?? 'コース読み込み中...'}</h1>
+          <h1 className="app-title">
+            {activeCategory ? `${activeCategory.title} / ${activeSummary?.shortTitle ?? ''}` : '読み込み中...'}
+          </h1>
           {manifest && (
-            <div className="course-tabs" role="tablist" aria-label="資格コース選択">
-              {manifest.courses.map((course) => (
-                <button
-                  key={course.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={course.id === selectedCourseId}
-                  className={`course-tab ${course.id === selectedCourseId ? 'active' : ''}`}
-                  onClick={() => setSelectedCourseId(course.id)}
-                >
-                  <span>{course.shortTitle}</span>
-                  {course.badge && <span className="course-badge">{course.badge}</span>}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="course-tabs" role="tablist" aria-label="資格カテゴリ選択">
+                {manifest.categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={cat.id === activeCategory?.id}
+                    className={`course-tab ${cat.id === activeCategory?.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedCategoryId(cat.id);
+                      const first = cat.courses.find((c) => c.status === 'active') ?? cat.courses[0];
+                      if (first) setSelectedCourseId(first.id);
+                    }}
+                  >
+                    <span>{cat.title}</span>
+                    {cat.badge && <span className="course-badge">{cat.badge}</span>}
+                  </button>
+                ))}
+              </div>
+
+              {activeCategory && (
+                <div className="unit-tabs" role="tablist" aria-label="単位・科目選択">
+                  {activeCategory.courses.map((course) => (
+                    <button
+                      key={course.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={course.id === selectedCourseId}
+                      className={`unit-tab ${course.id === selectedCourseId ? 'active' : ''} ${course.status === 'coming_soon' ? 'soon' : ''}`}
+                      onClick={() => setSelectedCourseId(course.id)}
+                    >
+                      <span>{course.shortTitle}</span>
+                      {course.status === 'coming_soon' && (
+                        <span className="unit-soon-tag">準備中</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </header>
@@ -308,6 +372,18 @@ export default function App() {
       <main className="main-content">
         {loading && <div className="status-msg">コンテンツを読み込んでいます...</div>}
         {error && <div className="status-msg">{error}</div>}
+
+        {!loading && !error && activeSummary?.status === 'coming_soon' && (
+          <section className="overview-card">
+            <h2 className="overview-title">{activeSummary.title}</h2>
+            <p className="overview-desc" style={{ marginTop: 8 }}>
+              {activeSummary.description}
+            </p>
+            <div className="status-msg" style={{ padding: '20px 0 8px' }}>
+              この単位の音声コンテンツはただいま制作中です（順次公開予定）。
+            </div>
+          </section>
+        )}
 
         {!loading && !error && courseDetail && (
           <>
@@ -320,9 +396,7 @@ export default function App() {
                   )}
                 </div>
               </div>
-              <p className="overview-desc">
-                {manifest?.courses.find((c) => c.id === courseDetail.id)?.description}
-              </p>
+              <p className="overview-desc">{activeSummary?.description}</p>
               <div className="progress-row">
                 <span>
                   学習進捗: {completedCount} / {flatParts.length} パート完了
